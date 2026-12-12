@@ -187,7 +187,7 @@ func CreateArticle(db *gorm.DB, in CreateArticleInput) (*ArticleDetail, error) {
 		}
 		return nil, err
 	}
-	triggerRevalidate([]string{"/blog", "/blog/[id]"})
+	revalidateArticle(doc.ID)
 	return GetArticle(db, doc.ID)
 }
 
@@ -236,7 +236,7 @@ func UpdateArticle(db *gorm.DB, id string, in UpdateArticleInput) (*ArticleDetai
 			}
 			return nil, err
 		}
-		triggerRevalidate([]string{"/blog", "/blog/[id]"})
+		revalidateArticle(id)
 	}
 	return GetArticle(db, id)
 }
@@ -253,6 +253,10 @@ func DeleteArticle(db *gorm.DB, id string) (map[string]string, error) {
 	if err := db.Where("id = ?", id).Delete(&model.Article{}).Error; err != nil {
 		return nil, err
 	}
-	triggerRevalidate([]string{"/blog", "/blog/[id]"})
+	revalidateArticle(id)
 	return map[string]string{"id": id}, nil
+}
+
+func revalidateArticle(id string) {
+	triggerRevalidate([]string{"/blog/" + id, "/blog", "/home", "/sitemap.xml"})
 }

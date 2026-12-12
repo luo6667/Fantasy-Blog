@@ -16,16 +16,14 @@ import ArticleTOC from './ArticleTOC'
 /**
  * 博客文章详情页 /blog/:id
  *
- * 正文优先来自 page.tsx 服务端 SSG 预渲染的 initialArticle（首屏直出，不发请求）；
- * 无 initialArticle（构建期后端不可用等降级场景）时由 useArticleDetailQuery
- * 客户端加载，含加载 / 失败（404）状态。
+ * 正文由 page.tsx 在服务端读取，客户端继续用 React Query 刷新数据。
  * 正文通过 MdxContent 运行时渲染，支持 Markdown / 图片 / 表格等。
  * 标签区展示唯一主标签与自由子标签；管理员登录后显示「编辑 / 删除」按钮。
  */
 export default function BlogDetail({
-  initialArticle = null,
+  initialArticle,
 }: {
-  initialArticle?: ArticleDetail | null
+  initialArticle: ArticleDetail
 }) {
   const params = useParams()
   const id = typeof params.id === 'string' ? params.id : ''
@@ -99,7 +97,13 @@ export default function BlogDetail({
                 )}
               </div>
               <article>
-                <time className="text-xs text-text-muted">{article.date}</time>
+                <div className="flex flex-wrap gap-x-2 text-xs text-text-muted">
+                  <Link href="/about" rel="author">Fantasy</Link>
+                  <time dateTime={article.createdAt}>发布于 {article.date}</time>
+                  {article.updatedAt !== article.createdAt && (
+                    <time dateTime={article.updatedAt}>更新于 {article.updatedAt.slice(0, 10)}</time>
+                  )}
+                </div>
                 <motion.h1
                   className="mb-4 text-[clamp(1.75rem,4vw,2.75rem)] font-extrabold leading-[1.15] tracking-[-0.03em]"
                   variants={fadeUp}

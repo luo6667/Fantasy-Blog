@@ -168,7 +168,7 @@ export const articleApi = {
     return request<PaginatedResult<ArticleListItem>>(`/articles${q ? `?${q}` : ''}`)
   },
 
-  detail: (id: string) => request<ArticleDetail>(`/articles/${id}`),
+  detail: (id: string) => request<ArticleDetail>(`/articles/${encodeURIComponent(id)}`),
 
   create: (input: ArticleInput) =>
     request<ArticleDetail>('/articles', { method: 'POST', body: JSON.stringify(input) }),

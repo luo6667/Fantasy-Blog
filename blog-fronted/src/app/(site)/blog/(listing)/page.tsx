@@ -1,6 +1,5 @@
-import type { Metadata } from 'next';
-
 import { articleApi, tagApi } from '@/lib/api';
+import { blogMetadata } from '@/lib/seo';
 import type { ArticleListItem, PaginatedResult, TagItem } from '@/types/api';
 import BlogView from '@/views/blog';
 
@@ -15,10 +14,7 @@ import BlogView from '@/views/blog';
  */
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: '博客 · Fantasy',
-  description: 'Fantasy 的技术博客 - 前端与全栈开发文章',
-};
+export const metadata = blogMetadata('/blog', '博客 · Fantasy', 'Fantasy 的技术博客 - 前端与全栈开发文章');
 
 export default async function BlogPage() {
   let initial: PaginatedResult<ArticleListItem> | null = null;

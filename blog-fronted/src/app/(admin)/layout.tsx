@@ -1,3 +1,5 @@
+import type { Metadata } from 'next';
+
 import AdminShell from '@/views/admin/AdminShell';
 
 /**
@@ -7,6 +9,7 @@ import AdminShell from '@/views/admin/AdminShell';
  * AdminShell 负责登录校验、侧栏折叠与移动端抽屉。
  */
 export const dynamic = 'force-dynamic';
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return <AdminShell>{children}</AdminShell>;

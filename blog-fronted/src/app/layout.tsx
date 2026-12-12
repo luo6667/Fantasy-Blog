@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 import { Outfit } from 'next/font/google';
 
 import QueryProvider from '@/components/providers/QueryProvider';
+import { SITE_AUTHOR, SITE_SHARE_IMAGE, SITE_URL } from '@/lib/seo';
 
 /**
  * 📘 app/layout.tsx —— 根布局（Server Component，无 'use client'）
@@ -24,15 +25,15 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.Fantasyblog.online'),
+  metadataBase: SITE_URL,
   title: 'Fantasy · 个人简历',
   description: 'Fantasy - 前端工程师个人简历与博客',
   icons: { icon: '/head.jpg' },
   openGraph: {
-    siteName: 'Fantasy',
+    siteName: SITE_AUTHOR,
     title: 'Fantasy · 个人简历',
     description: 'Fantasy - 前端工程师个人简历与博客',
-    images: ['/head.jpg'],
+    images: [SITE_SHARE_IMAGE],
   },
 };
 
