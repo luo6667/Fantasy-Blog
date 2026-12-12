@@ -84,6 +84,14 @@ export default function Footer() {
 
       <div className="mx-auto mt-12 max-w-page border-t border-[var(--color-border-light)] pt-4 text-center text-xs">
         <p>© {year} Fantasy. All rights reserved.</p>
+        <a
+          href="https://beian.miit.gov.cn/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 inline-block transition-colors hover:text-accent"
+        >
+          粤ICP备2026196743号
+        </a>
       </div>
     </footer>
   );
