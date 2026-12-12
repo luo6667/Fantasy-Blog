@@ -40,6 +40,7 @@ const nextConfig: NextConfig = {
   },
   rewrites() {
     return [
+      { source: '/:key([a-zA-Z0-9-]{8,128}).txt', destination: API_TARGET + '/api/indexnow/:key' },
       // API 与上传文件代理到 Go 后端
       { source: '/api/:path*', destination: `${API_TARGET}/api/:path*` },
       { source: '/uploads/:path*', destination: `${API_TARGET}/uploads/:path*` },

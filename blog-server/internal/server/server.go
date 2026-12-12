@@ -57,6 +57,13 @@ func (a *App) Router() *gin.Engine {
 
 	api := r.Group("/api")
 	api.Use(middleware.JSONBodyGuard())
+	api.GET("/indexnow/:key", func(c *gin.Context) {
+		if a.Cfg.IndexNowKey == "" || c.Param("key") != a.Cfg.IndexNowKey {
+			c.Status(http.StatusNotFound)
+			return
+		}
+		c.String(http.StatusOK, "%s", a.Cfg.IndexNowKey)
+	})
 	api.GET("/health", func(c *gin.Context) {
 		httpx.Success(c, gin.H{"status": "up", "timestamp": httpx.ISO(time.Now())})
 	})

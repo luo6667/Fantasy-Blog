@@ -1,7 +1,9 @@
 package service
 
 import (
+	"blog-server/internal/searchpush"
 	"errors"
+	"slices"
 
 	"gorm.io/gorm"
 
@@ -167,7 +169,7 @@ type UpdateArticleInput struct {
 }
 
 // CreateArticle 编译并消毒 Markdown、校验主标签后落库。
-func CreateArticle(db *gorm.DB, in CreateArticleInput) (*ArticleDetail, error) {
+func CreateArticle(db *gorm.DB, in CreateArticleInput, platforms ...string) (*ArticleDetail, error) {
 	if _, err := FindPrimaryTag(db, in.PrimaryTagID); err != nil {
 		return nil, err
 	}
@@ -185,7 +187,12 @@ func CreateArticle(db *gorm.DB, in CreateArticleInput) (*ArticleDetail, error) {
 		SubTags:      NormalizeSubTags(in.SubTags),
 		Cover:        in.Cover,
 	}
-	if err := db.Create(&doc).Error; err != nil {
+	if err := db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(&doc).Error; err != nil {
+			return err
+		}
+		return searchpush.Enqueue(tx, platforms, doc.ID, false)
+	}); err != nil {
 		if isMySQLErr(err, 1452) {
 			return nil, httpx.BadRequest("请选择有效的主标签")
 		}
@@ -196,7 +203,7 @@ func CreateArticle(db *gorm.DB, in CreateArticleInput) (*ArticleDetail, error) {
 }
 
 // UpdateArticle 局部更新文章；正文变更时重新编译，主标签变更时校验存在性。
-func UpdateArticle(db *gorm.DB, id string, in UpdateArticleInput) (*ArticleDetail, error) {
+func UpdateArticle(db *gorm.DB, id string, in UpdateArticleInput, platforms ...string) (*ArticleDetail, error) {
 	var doc model.Article
 	if err := db.Where("id = ?", id).Take(&doc).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -206,16 +213,16 @@ func UpdateArticle(db *gorm.DB, id string, in UpdateArticleInput) (*ArticleDetai
 	}
 
 	updates := map[string]any{}
-	if in.Title != nil {
+	if in.Title != nil && *in.Title != doc.Title {
 		updates["title"] = *in.Title
 	}
-	if in.Excerpt != nil {
+	if in.Excerpt != nil && *in.Excerpt != doc.Excerpt {
 		updates["excerpt"] = *in.Excerpt
 	}
-	if in.Cover != nil {
+	if in.Cover != nil && *in.Cover != doc.Cover {
 		updates["cover"] = *in.Cover
 	}
-	if in.Content != nil {
+	if in.Content != nil && *in.Content != doc.Content {
 		html, err := RenderMarkdown(*in.Content)
 		if err != nil {
 			return nil, err
@@ -223,18 +230,26 @@ func UpdateArticle(db *gorm.DB, id string, in UpdateArticleInput) (*ArticleDetai
 		updates["content"] = *in.Content
 		updates["contentHtml"] = html
 	}
-	if in.PrimaryTagID != nil {
+	if in.PrimaryTagID != nil && *in.PrimaryTagID != doc.PrimaryTagID {
 		if _, err := FindPrimaryTag(db, *in.PrimaryTagID); err != nil {
 			return nil, err
 		}
 		updates["primaryTagId"] = *in.PrimaryTagID
 	}
 	if in.SubTags != nil {
-		updates["subTags"] = model.StringList(NormalizeSubTags(*in.SubTags))
+		if tags := model.StringList(NormalizeSubTags(*in.SubTags)); !slices.Equal(tags, doc.SubTags) {
+			updates["subTags"] = tags
+		}
 	}
 
 	if len(updates) > 0 {
-		if err := db.Model(&model.Article{}).Where("id = ?", id).Updates(updates).Error; err != nil {
+		if err := db.Transaction(func(tx *gorm.DB) error {
+			result := tx.Model(&model.Article{}).Where("id = ?", doc.ID).Updates(updates)
+			if result.Error != nil || result.RowsAffected == 0 {
+				return result.Error
+			}
+			return searchpush.Enqueue(tx, platforms, doc.ID, false)
+		}); err != nil {
 			if isMySQLErr(err, 1452) {
 				return nil, httpx.BadRequest("请选择有效的主标签")
 			}
@@ -246,7 +261,7 @@ func UpdateArticle(db *gorm.DB, id string, in UpdateArticleInput) (*ArticleDetai
 }
 
 // DeleteArticle 删除文章。
-func DeleteArticle(db *gorm.DB, id string) (map[string]string, error) {
+func DeleteArticle(db *gorm.DB, id string, platforms ...string) (map[string]string, error) {
 	var doc model.Article
 	if err := db.Select("id").Where("id = ?", id).Take(&doc).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -254,7 +269,16 @@ func DeleteArticle(db *gorm.DB, id string) (map[string]string, error) {
 		}
 		return nil, err
 	}
-	if err := db.Where("id = ?", id).Delete(&model.Article{}).Error; err != nil {
+	if err := db.Transaction(func(tx *gorm.DB) error {
+		result := tx.Where("id = ?", doc.ID).Delete(&model.Article{})
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected == 0 {
+			return httpx.NotFound("Article not found")
+		}
+		return searchpush.Enqueue(tx, platforms, doc.ID, true)
+	}); err != nil {
 		return nil, err
 	}
 	revalidateArticle(id)

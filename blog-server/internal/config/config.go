@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -42,6 +43,8 @@ type Config struct {
 	NextRevalidateURL string
 	RevalidateSecret  string
 	GitHubToken       string
+	BaiduPushToken    string
+	IndexNowKey       string
 
 	GitHubOAuthClientID     string
 	GitHubOAuthClientSecret string
@@ -65,6 +68,8 @@ func Load() (*Config, error) {
 		AdminInitialPassword:    os.Getenv("ADMIN_INITIAL_PASSWORD"),
 		NextRevalidateURL:       os.Getenv("NEXT_REVALIDATE_URL"),
 		RevalidateSecret:        os.Getenv("REVALIDATE_SECRET"),
+		BaiduPushToken:          strings.TrimSpace(os.Getenv("BAIDU_PUSH_TOKEN")),
+		IndexNowKey:             strings.TrimSpace(os.Getenv("INDEXNOW_KEY")),
 		GitHubToken:             os.Getenv("GITHUB_TOKEN"),
 		GitHubOAuthClientID:     os.Getenv("GITHUB_OAUTH_CLIENT_ID"),
 		GitHubOAuthClientSecret: os.Getenv("GITHUB_OAUTH_CLIENT_SECRET"),
@@ -73,6 +78,9 @@ func Load() (*Config, error) {
 		TrustedProxies:          splitOrigins(envString("TRUSTED_PROXIES", "127.0.0.1,::1")),
 	}
 
+	if c.IndexNowKey != "" && !regexp.MustCompile("^[A-Za-z0-9-]{8,128}$").MatchString(c.IndexNowKey) {
+		return nil, fmt.Errorf("INDEXNOW_KEY must contain 8-128 letters, numbers or dashes")
+	}
 	if c.MySQLPass == "" {
 		if c.NodeEnv == "production" {
 			return nil, fmt.Errorf("MYSQL_PASSWORD must be set in production")

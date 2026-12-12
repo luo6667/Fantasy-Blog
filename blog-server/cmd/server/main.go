@@ -18,6 +18,7 @@ import (
 	"blog-server/internal/config"
 	"blog-server/internal/database"
 	"blog-server/internal/migrate"
+	"blog-server/internal/searchpush"
 	"blog-server/internal/server"
 	"blog-server/internal/service"
 
@@ -181,6 +182,8 @@ func serve(logger *slog.Logger, cfg *config.Config, db *gorm.DB) {
 		os.Exit(1)
 	}
 	handler := app.Router()
+	workerCtx, stopWorkers := context.WithCancel(context.Background())
+	searchpush.Start(workerCtx, db, cfg)
 
 	srv := &http.Server{
 		Addr:              cfg.ServerAddr(),
@@ -202,6 +205,7 @@ func serve(logger *slog.Logger, cfg *config.Config, db *gorm.DB) {
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
 	<-stop
+	stopWorkers()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

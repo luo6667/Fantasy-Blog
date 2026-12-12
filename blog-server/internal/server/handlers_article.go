@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"blog-server/internal/httpx"
+	"blog-server/internal/searchpush"
 	"blog-server/internal/service"
 )
 
@@ -160,7 +161,7 @@ func (a *App) createArticle(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	detail, err := service.CreateArticle(a.DB, *in)
+	detail, err := service.CreateArticle(a.DB, *in, searchpush.Platforms(a.Cfg)...)
 	if err != nil {
 		return err
 	}
@@ -178,7 +179,7 @@ func (a *App) updateArticle(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	detail, err := service.UpdateArticle(a.DB, c.Param("id"), *upd)
+	detail, err := service.UpdateArticle(a.DB, c.Param("id"), *upd, searchpush.Platforms(a.Cfg)...)
 	if err != nil {
 		return err
 	}
@@ -188,7 +189,7 @@ func (a *App) updateArticle(c *gin.Context) error {
 
 // deleteArticle 删除文章。
 func (a *App) deleteArticle(c *gin.Context) error {
-	data, err := service.DeleteArticle(a.DB, c.Param("id"))
+	data, err := service.DeleteArticle(a.DB, c.Param("id"), searchpush.Platforms(a.Cfg)...)
 	if err != nil {
 		return err
 	}
