@@ -412,6 +412,8 @@ cmd_deploy() {
 
   build_backend "$rel"
   assemble_web "$rel"
+  ln -sfn "$FRONTEND_ENV" "$rel/blog-fronted/.next/standalone/.env.local"
+  ENV_FILE="$BACKEND_ENV" "$rel/blog-server/bin/server" migrate
 
   local prev
   prev="$(current_release)"

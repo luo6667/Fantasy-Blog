@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run from an extracted update package. No database migration or environment reset.
+# Run from an extracted update package. Run the embedded versioned migrations before swapping binaries.
 set -Eeuo pipefail
 umask 077
 ROOT='/www/wwwroot/personal-blog'
@@ -39,7 +39,7 @@ echo "Frontend: $TARGET"
 echo "Backend: $BACKEND"
 echo "current: $(readlink -f "$ROOT/current")"
 
-BACKUP="$(mktemp -d "$ROOT/shared/update-backup-20261208-XXXXXX")"
+BACKUP="$(mktemp -d "$ROOT/shared/update-backup-XXXXXX")"
 cp -p "$BACKEND" "$BACKUP/server"
 pm2 jlist > "$BACKUP/pm2-before.json"
 # Preserve environment files used by the active frontend, including symlink targets.
@@ -49,6 +49,10 @@ done
 if [ -f "$ROOT/shared/frontend.env.local" ]; then
  ln -sfn "$ROOT/shared/frontend.env.local" standalone/.env.local
 fi
+
+test -r "$ROOT/shared/backend.env"
+chmod +x server-linux-amd64
+ENV_FILE="$ROOT/shared/backend.env" ./server-linux-amd64 migrate
 
 FRONT_MOVED=0
 rollback() {
@@ -104,6 +108,11 @@ curl -fsS --max-time 30 http://127.0.0.1:3000/plan >/dev/null
 curl -fsS --max-time 30 http://127.0.0.1:3000/sitemap.xml > "$BACKUP/sitemap.xml"
 grep -q '<urlset' "$BACKUP/sitemap.xml"
 test "$(curl -fsS --max-time 10 http://127.0.0.1:3000/d74fbe84b398a07ff9b94057ec3bf1fb.txt)" = '40c42b2506c9a321a6c50e8a35a3f52966ee4a72'
+curl -fsS --max-time 15 http://127.0.0.1:3000/ > "$BACKUP/cover.html"
+grep -q "Fantasy 的个人博客" "$BACKUP/cover.html"
+grep -q "首页 · Fantasy" "$BACKUP/home.html"
+curl -fsS -o /dev/null --max-time 10 http://127.0.0.1:3000/images/desk-cat/coding.webp
+test "$(curl -fsS -o /dev/null -w "%{http_code}" --range 0-63 --max-time 10 http://127.0.0.1:3000/media/cover-wallpaper.mp4)" = 206
 trap - ERR INT TERM
 pm2 save
 echo '部署成功：前后端、首页精选接口、站点地图、备案号和微信认证均已检查。'
