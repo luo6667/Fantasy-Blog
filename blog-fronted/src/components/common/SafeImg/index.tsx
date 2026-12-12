@@ -24,6 +24,8 @@ interface SafeImgProps {
   priority?: boolean;
   /** next/image 的 sizes 提示（宽度不固定时建议传，用于生成合理 srcset） */
   sizes?: string;
+  /** 后端已生成的 WebP 变体宽度。 */
+  uploadWidth?: 480 | 960;
 }
 
 export default function SafeImg({
@@ -33,6 +35,7 @@ export default function SafeImg({
   fallbackText = '🖼',
   priority,
   sizes,
+  uploadWidth,
 }: SafeImgProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const failed = failedSrc === src;
@@ -52,17 +55,21 @@ export default function SafeImg({
     );
   }
 
+  const [pathname, query] = src.split('?');
+  const params = new URLSearchParams(query);
+  const isOptimizedUpload =
+    /^\/uploads\/[^/]+\.webp$/.test(pathname ?? '') && params.get('optimized') === '1';
+  if (isOptimizedUpload && uploadWidth) params.set('w', String(uploadWidth));
+
   return (
     <span className={`relative block overflow-hidden ${className ?? ''}`}>
       <Image
-        src={src}
+        src={isOptimizedUpload && uploadWidth ? `${pathname ?? ''}?${params.toString()}` : src}
         alt={alt ?? ''}
         fill
         sizes={sizes}
         priority={priority}
-        // 后台允许填写站外封面；这类地址不走 Next 的图片优化器，避免未配置
-        // remotePatterns 时被 400 拒绝。
-        unoptimized={/^https?:\/\//i.test(src)}
+        unoptimized={isOptimizedUpload || /^https?:\/\//i.test(src)}
         draggable={false}
         className="object-cover"
         onError={() => {

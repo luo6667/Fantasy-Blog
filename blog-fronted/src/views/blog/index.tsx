@@ -205,34 +205,27 @@ export default function Blog({
               initial={false}
               whileHover={{ x: 6, transition: { type: 'spring', stiffness: 400, damping: 18 } }}
             >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <time className="mb-1 block text-xs text-text-muted">{post.date}</time>
-                    {/* 标题 + 右侧小封面图（紧挨标题） */}
-                    <div className="flex items-start gap-3">
-                      <Link href={`/blog/${post.id}`}>
-                        <h3 className="mb-1 text-[1.0625rem] font-semibold tracking-[-0.02em] transition-colors duration-200 group-hover:text-accent">
-                          {post.title}
-                        </h3>
-                      </Link>
-                      {post.cover && (
-                        <Link
-                          href={`/blog/${post.id}`}
-                          className="shrink-0"
-                          aria-label={post.title}
-                        >
-                          <SafeImg
-                            src={post.cover}
-                            alt={post.title}
-                            sizes="80px"
-                            className="h-14 w-20 rounded-lg border border-[var(--color-border-light)] transition-transform duration-300 group-hover:scale-105"
-                          />
-                        </Link>
-                      )}
-                    </div>
+              <div className="flex items-start gap-4 sm:gap-6">
+                <div className="min-w-0 flex-1">
+                  <time dateTime={post.createdAt} className="mb-1 block text-xs text-text-muted">
+                    {post.date}
+                  </time>
+                  <h3 className="mb-1 break-words text-[1.0625rem] font-semibold tracking-[-0.02em]">
+                    <Link href={`/blog/${post.id}`} className="transition-colors group-hover:text-accent">
+                      {post.title}
+                    </Link>
+                  </h3>
+                  <p className="mb-2 break-words text-[0.8125rem] leading-[1.5] text-text-muted">
+                    {post.excerpt}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Tag variant="accent" hoverY={-1}>{post.primaryTag.name}</Tag>
+                    {post.subTags.map((t) => (
+                      <Tag key={t} variant="outline" hoverY={-1}>{t}</Tag>
+                    ))}
                   </div>
                   {isAdmin && (
-                    <div className="flex shrink-0 gap-1.5 text-xs">
+                    <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
                       <Link
                         href={`/admin/edit/${post.id}`}
                         className="rounded-md border border-[var(--color-border)] px-2.5 py-1 transition-colors hover:border-accent hover:text-accent"
@@ -249,20 +242,17 @@ export default function Blog({
                     </div>
                   )}
                 </div>
-                <p className="mb-2 text-[0.8125rem] leading-[1.5] text-text-muted">
-                  {post.excerpt}
-                </p>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <Tag variant="accent" hoverY={-1}>
-                    {post.primaryTag.name}
-                  </Tag>
-                  {post.subTags.map((t) => (
-                    <Tag key={t} variant="outline" hoverY={-1}>
-                      {t}
-                    </Tag>
-                  ))}
-                </div>
-              </motion.article>
+                {post.cover && (
+                  <SafeImg
+                    src={post.cover}
+                    alt=""
+                    sizes="(min-width: 640px) 144px, 88px"
+                    uploadWidth={480}
+                    className="aspect-[4/3] w-[88px] shrink-0 rounded-lg border border-[var(--color-border-light)] sm:w-36"
+                  />
+                )}
+              </div>
+            </motion.article>
           ))}
 
           {/* 加载更多（还有下一页时显示） */}

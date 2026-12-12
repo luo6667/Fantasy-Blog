@@ -139,7 +139,7 @@ export default function ArticleEditor() {
     setError('');
     setSubmitting(true);
     try {
-      const res = await uploadApi.uploadImage(file);
+      const res = await uploadApi.uploadImage(file, 'cover');
       setCover(res.url);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -202,7 +202,7 @@ export default function ArticleEditor() {
       content,
       primaryTagId,
       subTags,
-      cover: cover || undefined,
+      cover,
     };
     try {
       const saved = isEdit
@@ -304,11 +304,13 @@ export default function ArticleEditor() {
 
             {/* 封面图（本地上传） */}
             <div className="flex flex-col gap-1.5 text-sm">
-              <span className="text-text-muted">封面图（选填）</span>
+              <label htmlFor="article-cover" className="text-text-muted">博客列表封面（选填）</label>
               <div className="flex flex-wrap items-center gap-3">
                 <input
                   type="file"
-                  accept="image/*"
+                  id="article-cover"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={submitting || saving}
                   onChange={(e) => { void handleCoverUpload(e); }}
                   className="text-sm text-text-muted file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-accent-soft file:px-3 file:py-1.5 file:font-semibold file:text-accent"
                 />
@@ -318,10 +320,12 @@ export default function ArticleEditor() {
                       src={cover}
                       alt="封面预览"
                       sizes="80px"
+                      uploadWidth={480}
                       className="h-12 w-20 rounded"
                     />
                     <button
                       type="button"
+                      disabled={submitting || saving}
                       onClick={() => { setCover(''); }}
                       className="cursor-pointer rounded-md border border-[var(--color-border)] px-2 py-0.5 transition-colors hover:border-red-400 hover:text-red-500"
                     >

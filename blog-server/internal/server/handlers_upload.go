@@ -81,6 +81,9 @@ func (a *App) uploadImage(c *gin.Context) error {
 	if detected == "" {
 		return httpx.BadRequest("无法识别文件内容，仅支持 JPEG/PNG/WebP/GIF 图片")
 	}
+	if c.PostForm("purpose") == "cover" && !imgproc.IsStatic(detected) {
+		return httpx.BadRequest("封面图仅支持 JPEG、PNG 和 WebP")
+	}
 	declared := file.Header.Get("Content-Type")
 	if detected != declared {
 		return httpx.BadRequest("文件内容与声明类型不符")

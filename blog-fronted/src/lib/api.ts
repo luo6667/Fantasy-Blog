@@ -249,9 +249,10 @@ export const siteContentApi = {
 
 /** 上传 API */
 export const uploadApi = {
-  uploadImage: (file: File) => {
+  uploadImage: (file: File, purpose?: 'cover') => {
     const form = new FormData()
     form.append('image', file)
+    if (purpose) form.append('purpose', purpose)
     return request<UploadResult>('/upload', { method: 'POST', body: form, raw: true })
   },
 }
