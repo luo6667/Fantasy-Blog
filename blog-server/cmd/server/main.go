@@ -184,6 +184,7 @@ func serve(logger *slog.Logger, cfg *config.Config, db *gorm.DB) {
 	handler := app.Router()
 	workerCtx, stopWorkers := context.WithCancel(context.Background())
 	searchpush.Start(workerCtx, db, cfg)
+	go app.SyncOpenSource(workerCtx)
 
 	srv := &http.Server{
 		Addr:              cfg.ServerAddr(),

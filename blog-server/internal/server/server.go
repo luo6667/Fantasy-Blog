@@ -68,6 +68,11 @@ func (a *App) Router() *gin.Engine {
 		httpx.Success(c, gin.H{"status": "up", "timestamp": httpx.ISO(time.Now())})
 	})
 	api.GET("/contributions", contributionsLimiter.Handler(), wrap(a.contributions))
+	api.GET("/open-source", wrap(a.publicProjects))
+	projects := api.Group("/admin/open-source", a.Auth.RequireAdmin())
+	projects.GET("", wrap(a.adminProjects))
+	projects.PUT("", wrap(a.saveProjects))
+	projects.POST("/sync", wrap(a.queueProjects))
 
 	api.POST("/auth/login", authLimiter.Handler(), wrap(a.login))
 	api.GET("/auth/me", a.Auth.RequireAuth(), wrap(a.me))

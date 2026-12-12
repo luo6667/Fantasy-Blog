@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS open_sources (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ repo VARCHAR(160) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL UNIQUE,
+ requested VARCHAR(20) NOT NULL,
+ pr VARCHAR(20) NOT NULL DEFAULT '',
+ intro VARCHAR(240) NOT NULL,
+ visible BOOLEAN NOT NULL,
+ featured BOOLEAN NOT NULL,
+ position INT NOT NULL,
+ stars BIGINT NOT NULL DEFAULT 0,
+ language VARCHAR(80) NOT NULL DEFAULT '',
+ status VARCHAR(12) NOT NULL DEFAULT '',
+ verified BOOLEAN NOT NULL DEFAULT FALSE,
+ synced BIGINT NOT NULL DEFAULT 0,
+ next_sync BIGINT NOT NULL DEFAULT 0,
+ attempted BIGINT NOT NULL DEFAULT 0,
+ problem VARCHAR(180) NOT NULL DEFAULT '',
+ INDEX by_due (next_sync),
+ INDEX by_featured (visible,verified,featured,position),
+ INDEX by_list (visible,verified,position)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
