@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"blog-server/internal/httpx"
+	"blog-server/internal/model"
 	"blog-server/internal/service"
 )
 
@@ -86,6 +88,19 @@ func validateSiteContent(key string, raw json.RawMessage) (json.RawMessage, erro
 
 	var out any
 	switch key {
+	case "homeFeaturedArticles":
+		var ids []string
+		if err := json.Unmarshal(raw, &ids); err != nil || ids == nil || len(ids) > 3 {
+			return nil, httpx.BadRequest("首页精选需为最多三个文章 ID 的列表")
+		}
+		seen := make(map[string]bool, len(ids))
+		for _, id := range ids {
+			if _, err := hex.DecodeString(id); len(id) != 24 || err != nil || id != strings.ToLower(id) || seen[id] {
+				return nil, httpx.BadRequest("首页精选文章 ID 无效或重复")
+			}
+			seen[id] = true
+		}
+		out = ids
 	case "education":
 		var items []educationItem
 		if err := json.Unmarshal(raw, &items); err != nil {
@@ -458,6 +473,21 @@ func (a *App) updateSiteContent(c *gin.Context) error {
 	value, err := validateSiteContent(key, req.Value)
 	if err != nil {
 		return err
+	}
+	if key == "homeFeaturedArticles" {
+		var ids []string
+		if err := json.Unmarshal(value, &ids); err != nil {
+			return err
+		}
+		if len(ids) > 0 {
+			var count int64
+			if err := a.DB.Model(&model.Article{}).Where("id IN ?", ids).Count(&count).Error; err != nil {
+				return err
+			}
+			if count != int64(len(ids)) {
+				return httpx.BadRequest("所选文章已不存在，请更新选择后再保存")
+			}
+		}
 	}
 	item, err := service.UpdateSiteContent(a.DB, key, value)
 	if err != nil {

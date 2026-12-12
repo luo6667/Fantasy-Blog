@@ -3,7 +3,8 @@
 import Link from 'next/link';
 
 import { Tag } from '@/components/common';
-import type { ArticleListItem, HomeProjectItem } from '@/types/api';
+import type { HomeArticle } from '@/lib/homeFeaturedArticles';
+import type { HomeProjectItem } from '@/types/api';
 
 import ProjectCover from './ProjectCover';
 
@@ -18,11 +19,18 @@ export default function SelectedWork({
   posts,
 }: {
   projects: HomeProjectItem[];
-  posts: ArticleListItem[];
+  posts: HomeArticle[];
 }) {
-  if (projects.length === 0) return null;
   const [lead, secondary] = projects;
-  if (!lead) return null;
+  if (!lead) {
+    return (
+      <section id="work" className="border-b border-[var(--color-border)] px-6 py-16 md:py-24">
+        <div className="mx-auto max-w-page">
+          <FeaturedPosts posts={posts} />
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="work" className="border-b border-[var(--color-border)] px-6 py-16 md:py-24">
@@ -56,7 +64,7 @@ export default function SelectedWork({
 
         <div className="mt-6 grid items-stretch gap-6 lg:h-[450px] lg:grid-cols-[1.08fr_0.92fr]">
           {secondary ? <SecondaryProject project={secondary} /> : <div />}
-          <LatestPosts posts={posts} />
+          <FeaturedPosts posts={posts} />
         </div>
 
       </div>
@@ -78,11 +86,11 @@ function SecondaryProject({ project }: { project: HomeProjectItem }) {
   );
 }
 
-function LatestPosts({ posts }: { posts: ArticleListItem[] }) {
+function FeaturedPosts({ posts }: { posts: HomeArticle[] }) {
   return (
     <aside className="flex h-full flex-col border border-[var(--color-border)] bg-[var(--color-surface)] p-7 md:p-8 lg:min-h-0">
       <div className="mb-5 flex shrink-0 items-baseline justify-between">
-        <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-text-muted">Latest notes</h3>
+        <h3 className="text-sm font-semibold tracking-[0.14em] text-text-muted">精选文章</h3>
         <Link href="/blog" className="text-sm font-medium text-accent hover:underline">全部文章 →</Link>
       </div>
       {posts.length === 0 ? (

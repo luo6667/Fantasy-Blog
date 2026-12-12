@@ -129,7 +129,7 @@ export interface UploadResult {
 
 /** 站点内容 key：简历页内容 + 首页精选项目 + 规划页路线图 */
 export type SiteContentKey =
-  'education' | 'skills' | 'internships' | 'resumeProjects' | 'evaluation' | 'homeProjects' | 'plan'
+  'education' | 'skills' | 'internships' | 'resumeProjects' | 'evaluation' | 'homeProjects' | 'homeFeaturedArticles' | 'plan'
 
 /** 教育背景项 */
 export interface EducationItem {

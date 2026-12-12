@@ -158,12 +158,13 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 /** 文章 API */
 export const articleApi = {
   /** 分页列表，支持主标签筛选与关键字搜索 */
-  list: (params?: { page?: number; pageSize?: number; tag?: string; search?: string }) => {
+  list: (params?: { page?: number; pageSize?: number; tag?: string; search?: string; title?: string }) => {
     const qs = new URLSearchParams()
     if (params?.page) qs.set('page', String(params.page))
     if (params?.pageSize) qs.set('pageSize', String(params.pageSize))
     if (params?.tag) qs.set('tag', params.tag)
     if (params?.search) qs.set('search', params.search)
+    if (params?.title) qs.set('title', params.title)
     const q = qs.toString()
     return request<PaginatedResult<ArticleListItem>>(`/articles${q ? `?${q}` : ''}`)
   },

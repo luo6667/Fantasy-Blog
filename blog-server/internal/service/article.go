@@ -15,6 +15,7 @@ type ArticleListQuery struct {
 	PageSize int
 	Tag      string
 	Search   string
+	Title    string
 }
 
 // PrimaryTag 是文章所属的主标签。
@@ -104,6 +105,9 @@ func ListArticles(db *gorm.DB, q ArticleListQuery) (*ArticlePage, error) {
 	if search := q.Search; search != "" {
 		kw := "%" + EscapeLike(search) + "%"
 		base = base.Where("(articles.title LIKE ? OR articles.excerpt LIKE ? OR articles.content LIKE ?)", kw, kw, kw)
+	}
+	if q.Title != "" {
+		base = base.Where("articles.title LIKE ?", "%"+EscapeLike(q.Title)+"%")
 	}
 
 	var total int64

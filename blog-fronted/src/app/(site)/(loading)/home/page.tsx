@@ -1,5 +1,11 @@
 import { articleApi, contributionApi, siteContentApi } from '@/lib/api';
 import type { ContributionsData } from '@/lib/contributions';
+import {
+  HOME_FEATURED_ARTICLES,
+  type HomeArticle,
+  MAX_HOME_ARTICLES,
+  readFeaturedArticleIds,
+} from '@/lib/homeFeaturedArticles';
 import { SITE_CONTENT_FALLBACKS } from '@/lib/siteContentFallbacks';
 import type { ArticleListItem } from '@/types/api';
 import HomeView from '@/views/home';
@@ -7,7 +13,7 @@ import HomeView from '@/views/home';
 /**
  * 📘 app/(site)/home/page.tsx —— 首页（Server Component + 服务端取数 + ISR）
  *
- * - GitHub 贡献与最近 3 篇文章在服务端取好，首屏直出、不发额外请求；
+ * - GitHub 贡献与首页精选文章在服务端取好，首屏直出、不发额外请求；
  * - homeProjects / plan 直接在服务端取好传给视图，不再注水缓存；
  * - 失败降级：贡献为 null（视图隐藏热力图）、文章为空数组、站点内容用默认常量，
  *   避免服务端与客户端首屏不一致；
@@ -15,15 +21,27 @@ import HomeView from '@/views/home';
  */
 export const dynamic = 'force-dynamic';
 
-export default async function HomePage() {
-  const contributions = await contributionApi.get().catch(() => null as ContributionsData | null);
+async function getHomeArticles(): Promise<ArticleListItem[]> {
+  const ids = await siteContentApi
+    .get(HOME_FEATURED_ARTICLES)
+    .then(({ value }) => readFeaturedArticleIds(value))
+    .catch(() => []);
+  const selected = await Promise.all(ids.map((id) => articleApi.detail(id).catch(() => null)));
+  const posts = selected.filter((post) => post !== null);
+  if (posts.length === MAX_HOME_ARTICLES) return posts;
 
-  const recentPosts = await articleApi
-    .list({ page: 1, pageSize: 3 })
+  const latest = await articleApi
+    .list({ page: 1, pageSize: MAX_HOME_ARTICLES })
     .then((res) => res.list)
-    .catch(() => [] as ArticleListItem[]);
+    .catch(() => []);
+  const selectedIds = new Set(posts.map((post) => post.id));
+  return [...posts, ...latest.filter((post) => !selectedIds.has(post.id))].slice(0, MAX_HOME_ARTICLES);
+}
 
-  const [projectsValue, planValue] = await Promise.all([
+export default async function HomePage() {
+  const [contributions, posts, projectsValue, planValue] = await Promise.all([
+    contributionApi.get().catch(() => null as ContributionsData | null),
+    getHomeArticles(),
     siteContentApi
       .get('homeProjects')
       .then((item) => item.value)
@@ -37,7 +55,7 @@ export default async function HomePage() {
   return (
     <HomeView
       contributions={contributions}
-      recentPosts={recentPosts}
+      posts={posts.map(({ id, title, date, primaryTag }): HomeArticle => ({ id, title, date, primaryTag }))}
       projectsValue={projectsValue}
       planValue={planValue}
     />

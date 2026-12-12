@@ -4,6 +4,7 @@ import { useArticleListQuery, useTagsQuery } from '@/hooks/queries'
 
 import ArticleManager from './ArticleManager'
 import CommentManager from './CommentManager'
+import HomeFeaturedArticles from './HomeFeaturedArticles'
 import TagManager from './TagManager'
 
 /**
@@ -43,6 +44,7 @@ export default function AdminArticles() {
         </div>
       </div>
 
+      <HomeFeaturedArticles />
       <div className="grid gap-10 lg:grid-cols-[1fr_18rem]">
         <ArticleManager />
         <TagManager />

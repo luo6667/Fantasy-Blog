@@ -23,6 +23,7 @@ var SiteContentKeys = []string{
 	"resumeProjects",
 	"evaluation",
 	"homeProjects",
+	"homeFeaturedArticles",
 	"plan",
 }
 
@@ -145,7 +146,7 @@ func SiteContentRevalidatePaths(key string) []string {
 		return []string{"/plan"}
 	case "education", "skills", "internships", "resumeProjects", "evaluation":
 		return []string{"/resume"}
-	case "homeProjects":
+	case "homeProjects", "homeFeaturedArticles":
 		return []string{"/home"}
 	default:
 		return nil

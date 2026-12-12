@@ -3,7 +3,8 @@
 import { PLAN_CONTENT } from '@/constants';
 import { HOME_PROJECTS } from '@/constants/home';
 import type { ContributionsData } from '@/lib/contributions';
-import type { ArticleListItem, HomeProjectItem } from '@/types/api';
+import type { HomeArticle } from '@/lib/homeFeaturedArticles';
+import type { HomeProjectItem } from '@/types/api';
 
 import { normalizePlanContent } from '../plan/planData';
 import Hero from './Hero';
@@ -20,12 +21,12 @@ import SelectedWork from './SelectedWork';
  */
 export default function HomeView({
   contributions,
-  recentPosts,
+  posts,
   projectsValue,
   planValue,
 }: {
   contributions: ContributionsData | null;
-  recentPosts: ArticleListItem[];
+  posts: HomeArticle[];
   projectsValue: unknown;
   planValue: unknown;
 }) {
@@ -42,7 +43,7 @@ export default function HomeView({
   return (
     <>
       <Hero />
-      <SelectedWork projects={featured} posts={recentPosts} />
+      <SelectedWork projects={featured} posts={posts} />
       <Practice contributions={contributions} />
       <InProgress content={plan} />
     </>

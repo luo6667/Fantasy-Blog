@@ -24,5 +24,6 @@ export const SITE_CONTENT_FALLBACKS: Record<SiteContentKey, SiteContentValue> = 
   resumeProjects: RESUME_PROJECTS,
   evaluation: RESUME_EVALUATION,
   homeProjects: HOME_PROJECTS,
+  homeFeaturedArticles: [],
   plan: PLAN_CONTENT,
 };

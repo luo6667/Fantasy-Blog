@@ -130,6 +130,7 @@ func (a *App) listArticles(c *gin.Context) error {
 		PageSize: pageSize,
 		Tag:      c.Query("tag"),
 		Search:   strings.TrimSpace(c.Query("search")),
+		Title:    strings.TrimSpace(c.Query("title")),
 	}
 	result, err := service.ListArticles(a.DB, q)
 	if err != nil {
