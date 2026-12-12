@@ -1,0 +1,46 @@
+import { notFound } from 'next/navigation';
+
+import StructuredData from '@/components/StructuredData';
+import { articleApi, tagApi } from '@/lib/api';
+import { BLOG_PAGE_SIZE, blogPath } from '@/lib/blogPages';
+import { absoluteSiteUrl, blogMetadata, website } from '@/lib/seo';
+import BlogView from '@/views/blog';
+
+export function listingMetadata(page: number) {
+  const suffix = page === 1 ? '' : '第 ' + String(page) + ' 页';
+  return blogMetadata(
+    blogPath(page),
+    '博客' + suffix + ' · Fantasy',
+    'Fantasy 的技术博客' + suffix + '，分享前端工程、开发工具和 AI 全栈实践。',
+  );
+}
+
+export default async function Listing({ page }: { page: number }) {
+  const [articles, tags] = await Promise.all([
+    articleApi.list({ page, pageSize: BLOG_PAGE_SIZE }),
+    tagApi.list().catch(() => null),
+  ]);
+  if (page > 1 && !articles.list.length) notFound();
+
+  const data = {
+    '@type': 'CollectionPage',
+    name: listingMetadata(page).title,
+    url: absoluteSiteUrl(blogPath(page)),
+    isPartOf: website,
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: articles.list.map((article, index) => ({
+        '@type': 'ListItem',
+        position: (page - 1) * BLOG_PAGE_SIZE + index + 1,
+        name: article.title,
+        url: absoluteSiteUrl('/blog/' + encodeURIComponent(article.id)),
+      })),
+    },
+  };
+  return (
+    <>
+      <StructuredData data={data} />
+      <BlogView initialArticles={articles} initialTags={tags} />
+    </>
+  );
+}

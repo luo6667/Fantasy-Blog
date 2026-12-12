@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-query';
 
 import { articleApi } from '@/lib/api';
+import { BLOG_PAGE_SIZE } from '@/lib/blogPages';
 import { articleKeys, tagKeys } from '@/lib/queryKeys';
 import type { ArticleDetail, ArticleInput, ArticleListItem, PaginatedResult } from '@/types/api';
 
@@ -35,28 +36,27 @@ export function useArticleListQuery(tag: string | null = null, search = '') {
  *
  * 独立 queryKey（...'infinite' 后缀），与 50 篇的管理页列表缓存互不干扰；
  * 删除/更新文章后仍会被 ['articles'] 前缀失效统一刷新。
- * initialData 为 SSG 首屏第一页（仅无搜索/无筛选时由 page.tsx 传入）。
+ * initialData 为服务端渲染的当前页（仅无搜索/无筛选时由 page.tsx 传入）。
  */
 export function useArticleListInfiniteQuery(
   tag: string | null = null,
   search = '',
   initialData?: PaginatedResult<ArticleListItem> | null,
 ) {
+  const first = initialData?.page ?? 1;
   return useInfiniteQuery({
-    queryKey: [...articleKeys.list(tag), 'search', search, 'infinite'],
+    queryKey: [...articleKeys.list(tag), 'search', search, 'infinite', first],
     queryFn: ({ pageParam }: { pageParam: number }) =>
       articleApi.list({
         page: pageParam,
-        pageSize: 10,
+        pageSize: BLOG_PAGE_SIZE,
         tag: tag ?? undefined,
         search: search || undefined,
       }),
-    initialPageParam: 1,
-    getNextPageParam: (last, allPages) =>
-      last.list.length > 0 && allPages.length * 10 < last.total ? allPages.length + 1 : undefined,
-    // placeholderData 而非 initialData：首屏直出不发请求，且不触发 data/isLoading 类型收窄
-    placeholderData: initialData ? { pages: [initialData], pageParams: [1] } : undefined,
-    // 首屏数据来自 SSG 页面（ISR 一小时），挂载后立即重取只会造成重复请求
+    initialPageParam: first,
+    getNextPageParam: (last) =>
+      last.list.length && last.page * last.pageSize < last.total ? last.page + 1 : undefined,
+    ...(initialData ? { initialData: { pages: [initialData], pageParams: [first] } } : {}),
     staleTime: 5 * 60_000,
   });
 }
