@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import ScrollProgress from '@/components/common/ScrollProgress';
 import Footer from '@/components/layout/Footer';
 import Nav from '@/components/layout/Nav';
+import QueryProvider from '@/components/providers/QueryProvider';
 import { useTheme } from '@/hooks/useTheme';
 import { restoreTheme } from '@/stores/themeStore';
 
@@ -34,11 +35,11 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   }, []);
 
   return (
-    <>
+    <QueryProvider>
       <ScrollProgress />
       <Nav theme={theme} onToggle={toggleTheme} />
       <div>{children}</div>
       <Footer />
-    </>
+    </QueryProvider>
   );
 }

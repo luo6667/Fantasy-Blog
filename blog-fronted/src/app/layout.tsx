@@ -1,10 +1,8 @@
 import '@/index.css';
 
-import { AntdRegistry } from '@ant-design/nextjs-registry';
 import type { Metadata } from 'next';
 import { Outfit } from 'next/font/google';
 
-import QueryProvider from '@/components/providers/QueryProvider';
 import { SITE_AUTHOR, SITE_SHARE_IMAGE, SITE_URL } from '@/lib/seo';
 
 /**
@@ -15,11 +13,11 @@ import { SITE_AUTHOR, SITE_SHARE_IMAGE, SITE_URL } from '@/lib/seo';
  * - metadata 导出：静态 SEO 信息（标题/描述/OG 图），服务端渲染直接输出到 HTML；
  * - 主题初始化：beforeInteractive 内联脚本在 React 加载前同步 <html data-theme>，
  *   避免暗色用户首屏闪白（读 localStorage）；
- * - QueryProvider 是 client 组件，作为全局 Provider 注入 TanStack Query。
+ * - 数据查询和组件库的 Provider 放在使用它们的路由，减少封面页的脚本请求。
  */
 const outfit = Outfit({
   subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700', '800'],
+  weight: 'variable',
   variable: '--font-outfit',
   display: 'swap',
 });
@@ -46,11 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="stylesheet" href="/font/iconfont.css" />
         <link rel="stylesheet" href="/font/iconfont2.css" />
       </head>
-      <body>
-        <AntdRegistry>
-          <QueryProvider>{children}</QueryProvider>
-        </AntdRegistry>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
