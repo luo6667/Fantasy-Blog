@@ -1,16 +1,14 @@
+import { AntdRegistry } from '@ant-design/nextjs-registry';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
-import type { Metadata } from 'next';
 
 import { siteContentApi } from '@/lib/api';
 import { siteContentKeys } from '@/lib/queryKeys';
+import { blogMetadata } from '@/lib/seo';
 import { SITE_CONTENT_FALLBACKS } from '@/lib/siteContentFallbacks';
 import Plan from '@/views/plan';
 
 /** 规划页 SEO（服务端渲染） */
-export const metadata: Metadata = {
-  title: '规划 · Fantasy',
-  description: '个人成长与学习路线图：阶段目标、当前进展与长期方向',
-};
+export const metadata = blogMetadata('/plan', '规划 · Fantasy', '个人成长与学习路线图：阶段目标、当前进展与长期方向');
 
 export const dynamic = 'force-dynamic';
 
@@ -38,7 +36,9 @@ export default async function PlanPage() {
 
   return (
     <HydrationBoundary state={dehydrate(qc)}>
-      <Plan />
+      <AntdRegistry>
+        <Plan />
+      </AntdRegistry>
     </HydrationBoundary>
   );
 }

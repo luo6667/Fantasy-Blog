@@ -6,6 +6,7 @@ import {
   MAX_HOME_ARTICLES,
   readFeaturedArticleIds,
 } from '@/lib/homeFeaturedArticles';
+import { blogMetadata } from '@/lib/seo';
 import { SITE_CONTENT_FALLBACKS } from '@/lib/siteContentFallbacks';
 import type { ArticleListItem } from '@/types/api';
 import HomeView from '@/views/home';
@@ -19,6 +20,8 @@ import HomeView from '@/views/home';
  *   避免服务端与客户端首屏不一致；
  * - 首页内容来自运行中的 Go 后端，避免本地/CI 构建时接口不可用而缓存空数据。
  */
+export const metadata = blogMetadata('/home', '首页 · Fantasy', '认识 Fantasy，浏览开发项目、精选技术文章和正在进行的学习计划。');
+
 export const dynamic = 'force-dynamic';
 
 async function getHomeArticles(): Promise<ArticleListItem[]> {

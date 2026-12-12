@@ -69,7 +69,7 @@ export default function CoverContent() {
         variants={heroItem}
         className="mb-10 max-w-md text-base leading-[1.65] text-white/60"
       >
-        一个前端努力转AI全栈的开发者
+        全栈工程师，专注于 Web 开发与 AI 应用
       </motion.p>
 
       {/* 按钮组 */}

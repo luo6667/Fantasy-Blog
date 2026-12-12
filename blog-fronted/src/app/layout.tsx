@@ -3,7 +3,7 @@ import '@/index.css';
 import type { Metadata } from 'next';
 import { Outfit } from 'next/font/google';
 
-import { SITE_AUTHOR, SITE_SHARE_IMAGE, SITE_URL } from '@/lib/seo';
+import { SITE_AUTHOR, SITE_SHARE_IMAGE, SITE_URL, website } from '@/lib/seo';
 
 /**
  * 📘 app/layout.tsx —— 根布局（Server Component，无 'use client'）
@@ -24,13 +24,13 @@ const outfit = Outfit({
 
 export const metadata: Metadata = {
   metadataBase: SITE_URL,
-  title: 'Fantasy · 个人简历',
-  description: 'Fantasy - 前端工程师个人简历与博客',
+  title: website.name,
+  description: website.description,
   icons: { icon: '/head.jpg' },
   openGraph: {
     siteName: SITE_AUTHOR,
-    title: 'Fantasy · 个人简历',
-    description: 'Fantasy - 前端工程师个人简历与博客',
+    title: website.name,
+    description: website.description,
     images: [SITE_SHARE_IMAGE],
   },
 };
