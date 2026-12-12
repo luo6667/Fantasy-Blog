@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
-import { BgOrbs, CursorGlow, SafeImg, Tag } from '@/components/common';
+import { SafeImg, Tag } from '@/components/common';
 import {
   useArticleListInfiniteQuery,
   useDeleteArticleMutation,
@@ -82,11 +82,9 @@ export default function Blog({
 
   return (
     <main>
-      <BgOrbs />
 
       {/* Hero — 类首页风格 */}
       <section className="relative z-[1] overflow-hidden px-6 pb-10 pt-16">
-        <CursorGlow className="z-0" opacity={0.05} />
         <div className="relative z-[1] mx-auto max-w-page">
           <motion.p
             className="mb-3 text-[0.8125rem] font-medium uppercase tracking-[0.05em] text-accent"

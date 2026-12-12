@@ -2,7 +2,6 @@
 
 import { motion } from 'motion/react';
 
-import { BgOrbs } from '@/components/common';
 import { PLAN_CONTENT } from '@/constants';
 import { useSiteContentQuery } from '@/hooks/queries';
 import { heroItem, staggerContainer } from '@/lib/motion';
@@ -22,7 +21,6 @@ export default function Plan() {
 
   return (
     <main>
-      <BgOrbs />
 
       <section className="border-b border-[var(--color-border)] px-6 pb-14 pt-20 md:pb-20 md:pt-28">
         <div className="mx-auto grid max-w-page gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(21rem,0.85fr)] lg:items-start lg:gap-16">

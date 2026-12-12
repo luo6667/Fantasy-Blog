@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 
-import { BgOrbs, MdxContent, Tag } from '@/components/common'
+import { MdxContent, Tag } from '@/components/common'
 import { useArticleDetailQuery, useDeleteArticleMutation } from '@/hooks/queries'
 import { useAuth } from '@/hooks/useAuth'
 import type { ArticleDetail } from '@/types/api'
@@ -46,7 +46,6 @@ export default function BlogDetail({
 
   return (
     <main>
-      <BgOrbs />
 
       <section className="relative z-[1] px-6 py-16">
         <div className="mx-auto max-w-page">

@@ -2,7 +2,7 @@
 
 import { motion } from 'motion/react';
 
-import { BgOrbs, EducationList, Reveal, SectionHeading, Tag } from '@/components/common';
+import { EducationList, Reveal, SectionHeading, Tag } from '@/components/common';
 import { RESUME_EDUCATION, RESUME_EVALUATION, RESUME_INTERNSHIPS, RESUME_PROJECTS, RESUME_SKILLS } from '@/constants';
 import { useSiteContentQuery } from '@/hooks/queries';
 import { heroItem, springBtn, staggerContainer } from '@/lib/motion';
@@ -23,7 +23,6 @@ export default function Resume() {
 
   return (
     <main>
-      <BgOrbs />
 
       {/* Intro */}
       <section className="px-6 pb-8 pt-16">
