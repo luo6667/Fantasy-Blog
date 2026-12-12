@@ -26,7 +26,7 @@ export const ABOUT_CORE_SKILLS: SkillGroup[] = [
   },
   {
     label: '数据库',
-    tags: ['MySQL', 'Redis', 'MongoDB'],
+    tags: ['MySQL', 'Redis', 'MongoDB', 'PostgreSQL'],
   },
   {
     label: '网络与协议',
@@ -39,10 +39,10 @@ export const ABOUT_CORE_SKILLS: SkillGroup[] = [
 ];
 
 export const ABOUT_TOOL_GROUPS: SkillGroup[] = [
-  { label: '版本控制', tags: ['Git'] },
+  { label: '版本控制', tags: ['Git', 'GitHub', 'Gitee'] },
   { label: '部署运维', tags: ['Docker', 'CI/CD'] },
   { label: '开发工具', tags: ['Cursor', 'Goland', 'Trae', 'ApiFox'] },
-  { label: 'AI 开发', tags: ['Claude Code', 'Codex', 'DeepSeek Harness'] },
+  { label: 'AI 开发', tags: ['Claude Code', 'Codex', 'Antigravity', 'DeepSeek Harness'] },
 ];
 
 export const ABOUT_EDUCATION: Education[] = [
