@@ -1,17 +1,15 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 import { PLAN_CONTENT } from '@/constants';
 import { HOME_PROJECTS } from '@/constants/home';
-import type { ProjectPage } from '@/lib/api';
-import type { ContributionsData } from '@/lib/contributions';
 import type { HomeArticle } from '@/lib/homeFeaturedArticles';
 import type { HomeProjectItem } from '@/types/api';
 
 import { normalizePlanContent } from '../plan/planData';
 import Hero from './Hero';
 import InProgress from './InProgress';
-import OpenSource from './OpenSource';
-import Practice from './Practice';
 import SelectedWork from './SelectedWork';
 
 /**
@@ -22,14 +20,12 @@ import SelectedWork from './SelectedWork';
  * 保证首屏与客户端一致（详见 lib/siteContentFallbacks.ts）。
  */
 export default function HomeView({
-  openSource,
-  contributions,
+  children,
   posts,
   projectsValue,
   planValue,
 }: {
-  openSource: ProjectPage | null;
-  contributions: ContributionsData | null;
+  children: ReactNode;
   posts: HomeArticle[];
   projectsValue: unknown;
   planValue: unknown;
@@ -48,8 +44,7 @@ export default function HomeView({
     <>
       <Hero />
       <SelectedWork projects={featured} posts={posts} />
-      {openSource && <OpenSource data={openSource} />}
-      <Practice contributions={contributions} />
+      {children}
       <InProgress content={plan} />
     </>
   );

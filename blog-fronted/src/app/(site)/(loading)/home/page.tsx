@@ -1,5 +1,6 @@
+import { Suspense } from 'react';
+
 import { articleApi, contributionApi, openSourceApi, siteContentApi } from '@/lib/api';
-import type { ContributionsData } from '@/lib/contributions';
 import {
   HOME_FEATURED_ARTICLES,
   type HomeArticle,
@@ -10,6 +11,8 @@ import { blogMetadata } from '@/lib/seo';
 import { SITE_CONTENT_FALLBACKS } from '@/lib/siteContentFallbacks';
 import type { ArticleListItem } from '@/types/api';
 import HomeView from '@/views/home';
+import OpenSource from '@/views/home/OpenSource';
+import Practice from '@/views/home/Practice';
 
 /**
  * 📘 app/(site)/home/page.tsx —— 首页（Server Component + 服务端取数 + ISR）
@@ -42,9 +45,10 @@ async function getHomeArticles(): Promise<ArticleListItem[]> {
 }
 
 export default async function HomePage() {
-  const [openSource, contributions, posts, projectsValue, planValue] = await Promise.all([
-    openSourceApi.home().catch(() => null),
-    contributionApi.get().catch(() => null as ContributionsData | null),
+  // 两个次要区块并行取数、独立流式输出，不阻塞首屏。
+  const openSource = openSourceApi.home().catch(() => null);
+  const contributions = contributionApi.get().catch(() => null);
+  const [posts, projectsValue, planValue] = await Promise.all([
     getHomeArticles(),
     siteContentApi
       .get('homeProjects')
@@ -58,11 +62,16 @@ export default async function HomePage() {
 
   return (
     <HomeView
-      openSource={openSource}
-      contributions={contributions}
       posts={posts.map(({ id, title, date, primaryTag }): HomeArticle => ({ id, title, date, primaryTag }))}
       projectsValue={projectsValue}
       planValue={planValue}
-    />
+    >
+      <Suspense fallback={null}>
+        {openSource.then((data) => data && <OpenSource data={data} />)}
+      </Suspense>
+      <Suspense fallback={null}>
+        {contributions.then((data) => <Practice contributions={data} />)}
+      </Suspense>
+    </HomeView>
   );
 }
