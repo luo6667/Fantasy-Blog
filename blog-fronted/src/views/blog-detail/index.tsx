@@ -1,13 +1,11 @@
 'use client'
 
-import { motion } from 'motion/react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 
 import { BgOrbs, MdxContent, Tag } from '@/components/common'
 import { useArticleDetailQuery, useDeleteArticleMutation } from '@/hooks/queries'
 import { useAuth } from '@/hooks/useAuth'
-import { fadeUp, springHero } from '@/lib/motion'
 import type { ArticleDetail } from '@/types/api'
 
 import ArticleInteraction from './ArticleInteraction'
@@ -104,25 +102,17 @@ export default function BlogDetail({
                     <time dateTime={article.updatedAt}>更新于 {article.updatedAt.slice(0, 10)}</time>
                   )}
                 </div>
-                <motion.h1
+                <h1
                   className="mb-4 text-[clamp(1.75rem,4vw,2.75rem)] font-extrabold leading-[1.15] tracking-[-0.03em]"
-                  variants={fadeUp}
-                  initial="initial"
-                  animate="animate"
-                  transition={{ ...springHero, opacity: { duration: 0.2 } }}
                 >
                   {article.title}
-                </motion.h1>
+                </h1>
                 {article.excerpt && (
-                  <motion.p
+                  <p
                     className="mb-6 max-w-prose text-base leading-[1.8] text-text-muted"
-                    variants={fadeUp}
-                    initial="initial"
-                    animate="animate"
-                    transition={{ ...springHero, opacity: { duration: 0.2 }, delay: 0.08 }}
                   >
                     {article.excerpt}
-                  </motion.p>
+                  </p>
                 )}
                 <div className="mb-8 flex flex-wrap items-center gap-1.5">
                   <Tag variant="accent">{article.primaryTag.name}</Tag>
