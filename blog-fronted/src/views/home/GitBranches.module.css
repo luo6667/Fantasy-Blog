@@ -10,6 +10,25 @@
   stroke-dasharray: 1 101;
 }
 
+[data-layout='pair'] > .diagram {
+  color: var(--color-accent);
+  transform: scaleY(-1);
+}
+
+[data-layout='pair'] > .diagram path:not(.trace) {
+  stroke: currentColor;
+  opacity: 0.48;
+}
+
+[data-layout='pair'] > .diagram g circle {
+  fill: var(--color-surface);
+  stroke: currentColor;
+}
+
+[data-layout='pair'] > .diagram .trace {
+  stroke: currentColor;
+}
+
 @media (min-width: 768px) {
   [data-layout='wide'] > .diagram {
     position: absolute;

@@ -92,16 +92,19 @@ export default function OpenSource({ data }: { data: ProjectPage }) {
         </div>
         {!!data.items.length && (
           <div
-            className={`mt-8 grid gap-x-7 gap-y-5 ${data.items.length >= 3 ? 'md:grid-cols-[minmax(0,.87fr)_minmax(0,1.13fr)]' : ''}`}
+            className={`mt-8 grid gap-5 ${data.items.length === 2 ? 'md:grid-cols-2' : data.items.length >= 3 ? 'md:grid-cols-[minmax(0,.87fr)_minmax(0,1.13fr)] md:gap-x-7' : ''}`}
           >
             {data.items[0] && (
               <ProjectCard
                 project={data.items[0]}
-                variant={data.items.length < 3 ? 'wide' : 'lead'}
+                variant={data.items.length === 1 ? 'wide' : 'lead'}
                 onRead={setDialog}
               />
             )}
-            {data.items.length > 1 && (
+            {data.items.length === 2 && data.items[1] && (
+              <ProjectCard project={data.items[1]} variant="pair" onRead={setDialog} />
+            )}
+            {data.items.length > 2 && (
               <div className="flex min-w-0 flex-col divide-y divide-[var(--color-border)] border-y border-[var(--color-border)]">
                 {data.items.slice(1).map((project) => (
                   <ProjectCard

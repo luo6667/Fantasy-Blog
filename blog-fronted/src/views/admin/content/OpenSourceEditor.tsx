@@ -7,7 +7,7 @@ import { Field } from './contentFields'
 import { editorBtnAdd, editorBtnDanger, editorBtnGhost } from './useContentEditor'
 
 const key = ['admin', 'open-source'] as const
-const statusLabels = { merged: '已合并', open: '待合并', closed: '已关闭' }
+const statusLabels = { merged: 'Merged', open: 'Open', closed: 'Closed' }
 
 export default function OpenSourceEditor() {
   const client = useQueryClient()

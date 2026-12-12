@@ -7,9 +7,9 @@ import ProjectCard from './ProjectCard'
 
 const filters = [
   ['', '全部'],
-  ['merged', '已合并'],
-  ['open', '待合并'],
-  ['closed', '已关闭'],
+  ['merged', 'Merged'],
+  ['open', 'Open'],
+  ['closed', 'Closed'],
 ] as const
 
 export default function ProjectList() {
