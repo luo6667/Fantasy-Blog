@@ -73,10 +73,7 @@ export default function CoverContent() {
       </motion.p>
 
       {/* 按钮组 */}
-      <motion.div
-        variants={heroItem}
-        className="flex flex-wrap items-center justify-center gap-3"
-      >
+      <div className="flex flex-wrap items-center justify-center gap-3">
         <MotionLink
           href="/home"
           prefetch={false}
@@ -118,7 +115,7 @@ export default function CoverContent() {
         >
           <i className="iconfont icon-GitHub" /> GitHub
         </motion.a>
-      </motion.div>
+      </div>
     </motion.div>
   );
 }

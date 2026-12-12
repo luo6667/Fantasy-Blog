@@ -9,9 +9,27 @@ export default function CoverVideo() {
     const video = ref.current;
     if (!video) return;
 
-    // 浏览器直接解析 SSR 的 source 开始加载。这里仅处理被拦截或中断的播放。
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let frame: number | undefined;
+    function reveal() {
+      if (video && !reduced.matches && !video.paused && video.readyState >= 2) {
+        video.style.opacity = '1';
+      }
+    }
+    function playing() {
+      if (!video || video.style.opacity === '1') return;
+      if (typeof video.requestVideoFrameCallback === 'function') {
+        if (frame !== undefined) video.cancelVideoFrameCallback(frame);
+        frame = video.requestVideoFrameCallback(reveal);
+      } else {
+        reveal();
+      }
+    }
+    function hide() {
+      if (video) video.style.opacity = '0';
+    }
     function resume() {
-      if (!video || document.hidden || !video.paused) return;
+      if (!video || document.hidden || reduced.matches || !video.paused) return;
       video.muted = true;
       void video.play().catch(() => {
         // 自动播放被限制时保留海报，等待用户交互。
@@ -21,18 +39,33 @@ export default function CoverVideo() {
     let retried = false;
     let timer: number | undefined;
     function recover() {
-      if (!video) return;
+      if (!video || reduced.matches) return;
       if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) {
         video.load();
       }
       resume();
     }
     function retry() {
-      if (retried || !navigator.onLine) return;
+      hide();
+      if (retried || !navigator.onLine || reduced.matches) return;
       retried = true;
       timer = window.setTimeout(recover, 1000);
     }
 
+    function syncPlayback() {
+      if (!video) return;
+      if (reduced.matches) {
+        video.pause();
+        hide();
+      } else if (video.paused) {
+        recover();
+      } else {
+        playing();
+      }
+    }
+    reduced.addEventListener('change', syncPlayback);
+    video.addEventListener('playing', playing);
+    video.addEventListener('emptied', hide);
     // source 逐个失败时浏览器会自动切换，最后一个也失败才重试一次。
     const lastSource = video.lastElementChild;
     lastSource?.addEventListener('error', retry);
@@ -42,10 +75,14 @@ export default function CoverVideo() {
     window.addEventListener('online', recover);
     window.addEventListener('pageshow', resume);
     if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) retry();
-    else resume();
+    else syncPlayback();
 
     return () => {
       window.clearTimeout(timer);
+      if (frame !== undefined) video.cancelVideoFrameCallback(frame);
+      reduced.removeEventListener('change', syncPlayback);
+      video.removeEventListener('playing', playing);
+      video.removeEventListener('emptied', hide);
       lastSource?.removeEventListener('error', retry);
       video.removeEventListener('error', retry);
       document.removeEventListener('click', resume);
@@ -59,7 +96,7 @@ export default function CoverVideo() {
     <video
       ref={ref}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+      className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-[250ms] motion-reduce:hidden"
       poster="/media/cover-wallpaper-poster.webp"
       preload="auto"
       autoPlay
