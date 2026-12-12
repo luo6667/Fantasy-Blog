@@ -14,6 +14,7 @@ import EducationEditor from './EducationEditor';
 import EvaluationEditor from './EvaluationEditor';
 import HomeProjectEditor from './HomeProjectEditor';
 import InternshipEditor from './InternshipEditor';
+import OpenSourceEditor from './OpenSourceEditor';
 import PlanEditor from './PlanEditor';
 import ResumeProjectEditor from './ResumeProjectEditor';
 import SkillEditor from './SkillEditor';
@@ -84,6 +85,7 @@ export function ResumeContentManager() {
         <ResumeProjectEditor value={map.get('resumeProjects') as ResumeProjectItem[] | undefined} />
         <EvaluationEditor value={map.get('evaluation') as string | undefined} />
         <HomeProjectEditor value={map.get('homeProjects') as HomeProjectItem[] | undefined} />
+        <OpenSourceEditor />
       </div>
     </div>
   );
