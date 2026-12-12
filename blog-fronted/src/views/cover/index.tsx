@@ -1,6 +1,7 @@
 import Image from 'next/image';
 
 import CoverContent from './CoverContent';
+import CoverVideo from './CoverVideo';
 
 /**
  * 封面页 — 网站入口（Server Component）
@@ -21,15 +22,7 @@ export default function Cover() {
         sizes="100vw"
         className="pointer-events-none object-cover"
       />
-      <video
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-        src="/media/cover-wallpaper.mp4"
-        poster="/media/cover-wallpaper-poster.webp"
-        autoPlay
-        loop
-        muted
-        playsInline
-      />
+      <CoverVideo />
 
       {/* 暗色遮罩 — 保证文字可读 */}
       <div className="pointer-events-none absolute inset-0 bg-black/40" />

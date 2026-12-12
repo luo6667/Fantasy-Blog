@@ -38,7 +38,7 @@ function PersonIcon({ className = '' }: { className?: string }) {
  * 首页 Hero：创作宣言 + 敲代码的 CC 猫循环动图
  *
  * - 首屏文字不依赖动画即可读；减少动态偏好时直接静态呈现；
- * - 右侧为循环 GIF；减少动态或页面不可见时显示静态图。
+ * - 右侧为循环 WebP；减少动态或页面不可见时显示静态图。
  */
 export default function Hero() {
   const reduce = useReducedMotion();

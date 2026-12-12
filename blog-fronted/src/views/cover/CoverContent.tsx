@@ -12,7 +12,7 @@ const btnCover =
  * 封面页内容（client 子组件）
  *
  * 头像 + 欢迎语 + 导航按钮的入场/呼吸动画。静态壁纸与遮罩由
- * 父级 Server Component 渲染，仅此部分进入客户端 bundle。
+ * 父级渲染。首屏优先加载壁纸视频，导航链接按点击加载。
  */
 export default function CoverContent() {
   return (
@@ -79,6 +79,7 @@ export default function CoverContent() {
       >
         <MotionLink
           href="/home"
+          prefetch={false}
           className={btnCover}
           whileHover={{ scale: 1.04, y: -2 }}
           whileTap={{ scale: 0.94 }}
@@ -88,6 +89,7 @@ export default function CoverContent() {
         </MotionLink>
         <MotionLink
           href="/blog"
+          prefetch={false}
           className={btnCover}
           whileHover={{ scale: 1.04, y: -2 }}
           whileTap={{ scale: 0.94 }}
@@ -97,6 +99,7 @@ export default function CoverContent() {
         </MotionLink>
         <MotionLink
           href="/plan"
+          prefetch={false}
           className={btnCover}
           whileHover={{ scale: 1.04, y: -2 }}
           whileTap={{ scale: 0.94 }}

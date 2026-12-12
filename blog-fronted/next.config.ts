@@ -29,6 +29,15 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   devIndicators: false,
   allowedDevOrigins: DEV_ORIGINS,
+  headers() {
+    return Promise.resolve([
+      { source: '/images/desk-cat/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
+      {
+        source: '/media/:file*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }],
+      },
+    ]);
+  },
   rewrites() {
     return [
       // API 与上传文件代理到 Go 后端
