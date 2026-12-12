@@ -1,4 +1,4 @@
-import { articleApi, contributionApi, siteContentApi } from '@/lib/api';
+import { articleApi, contributionApi, openSourceApi, siteContentApi } from '@/lib/api';
 import type { ContributionsData } from '@/lib/contributions';
 import {
   HOME_FEATURED_ARTICLES,
@@ -42,7 +42,8 @@ async function getHomeArticles(): Promise<ArticleListItem[]> {
 }
 
 export default async function HomePage() {
-  const [contributions, posts, projectsValue, planValue] = await Promise.all([
+  const [openSource, contributions, posts, projectsValue, planValue] = await Promise.all([
+    openSourceApi.home().catch(() => null),
     contributionApi.get().catch(() => null as ContributionsData | null),
     getHomeArticles(),
     siteContentApi
@@ -57,6 +58,7 @@ export default async function HomePage() {
 
   return (
     <HomeView
+      openSource={openSource}
       contributions={contributions}
       posts={posts.map(({ id, title, date, primaryTag }): HomeArticle => ({ id, title, date, primaryTag }))}
       projectsValue={projectsValue}

@@ -1,0 +1,43 @@
+.diagram {
+  width: calc(100% + 3rem);
+  margin: 0.4rem -1.5rem;
+  align-self: center;
+  max-width: 24rem;
+}
+
+.trace {
+  opacity: 0;
+  stroke-dasharray: 1 101;
+}
+
+@media (min-width: 768px) {
+  [data-layout='wide'] > .diagram {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    width: 44%;
+    margin: 0;
+    transform: translateY(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  article:is(:hover, :focus-within) > .diagram .trace {
+    animation: merge 1.15s ease-in-out;
+  }
+}
+
+@keyframes merge {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+  15%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -100;
+  }
+}

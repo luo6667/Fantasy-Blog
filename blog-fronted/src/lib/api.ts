@@ -155,6 +155,42 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   return payload.data as T
 }
 
+export interface OpenProject {
+  repo: string
+  pr: string
+  intro: string
+  stars: number
+  language: string
+  status: 'merged' | 'open' | 'closed'
+}
+export interface ProjectConfig {
+  link: string
+  intro: string
+  visible: boolean
+  featured: boolean
+}
+export interface ManagedProject extends ProjectConfig {
+  id: number
+  synced: number
+  attempted: number
+  pending: boolean
+  problem: string
+  status: OpenProject['status'] | ''
+  stars: number
+}
+export type ProjectPage = { items: OpenProject[]; more: boolean }
+const projectAdmin = '/admin/open-source'
+export const openSourceApi = {
+  home: () => request<ProjectPage>('/open-source?view=home', { signal: AbortSignal.timeout(800) }),
+  list: (page: number, status: string, signal: AbortSignal) =>
+    request<ProjectPage>(`/open-source?page=${String(page)}&status=${encodeURIComponent(status)}`, { signal }),
+  admin: () => request<ManagedProject[]>(projectAdmin),
+  save: (items: ProjectConfig[]) =>
+    request<ManagedProject[]>(projectAdmin, { method: 'PUT', body: JSON.stringify({ items }) }),
+  sync: (id: number) =>
+    request<ManagedProject[]>(projectAdmin + '/sync', { method: 'POST', body: JSON.stringify({ id }) }),
+}
+
 /** 文章 API */
 export const articleApi = {
   /** 分页列表，支持主标签筛选与关键字搜索 */
