@@ -189,6 +189,13 @@ export default function Blog({
             <div className="rounded-lg border border-[var(--color-border-light)] bg-bg-alt p-6">
               <p className="mb-1 font-semibold text-[var(--color-text)]">文章加载失败</p>
               <p className="text-sm text-text-muted">{errorMessage}</p>
+              {articleQuery.isError && (
+                <button type="button" className="mt-3 cursor-pointer text-sm text-accent"
+                  disabled={articleQuery.isFetching}
+                  onClick={() => { void (articleQuery.isFetchNextPageError ? articleQuery.fetchNextPage() : articleQuery.refetch()); }}>
+                  {articleQuery.isFetching ? '正在重试…' : '重新加载'}
+                </button>
+              )}
             </div>
           )}
 

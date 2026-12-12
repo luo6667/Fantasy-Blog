@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import ScrollProgress from '@/components/common/ScrollProgress';
 import Footer from '@/components/layout/Footer';
@@ -9,6 +9,8 @@ import Nav from '@/components/layout/Nav';
 import QueryProvider from '@/components/providers/QueryProvider';
 import { useTheme } from '@/hooks/useTheme';
 import { restoreTheme } from '@/stores/themeStore';
+
+import NavigationFeedback from './NavigationFeedback';
 
 /**
  * 📘 app/(site)/layout.tsx —— 主站布局（Client Component，路由组 (site) 的共享外壳）
@@ -24,6 +26,7 @@ import { restoreTheme } from '@/stores/themeStore';
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   const { theme, toggleTheme } = useTheme();
   const pathname = usePathname();
+  const [target, setTarget] = useState('');
 
   // 路由切换时滚动到顶部（替代原 ScrollToTop 组件）
   useEffect(() => {
@@ -37,9 +40,11 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   return (
     <QueryProvider>
       <ScrollProgress />
-      <Nav theme={theme} onToggle={toggleTheme} />
-      <div>{children}</div>
-      <Footer />
+      <Nav theme={theme} onToggle={toggleTheme} target={target} />
+      <NavigationFeedback onTarget={setTarget}>
+        <div>{children}</div>
+        <Footer />
+      </NavigationFeedback>
     </QueryProvider>
   );
 }

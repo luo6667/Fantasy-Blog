@@ -10,6 +10,7 @@ import { springBtn } from '@/lib/motion';
 import type { ThemeMode } from '@/types';
 
 interface NavProps {
+  target?: string;
   theme: ThemeMode;
   onToggle: () => void;
 }
@@ -25,8 +26,9 @@ const linkBase =
  * - 右侧：主题切换按钮、桌面/移动端导航菜单
  * - 访客页不再显示「请登录」，登录入口只保留在头像
  */
-export default function Nav({ theme, onToggle }: NavProps) {
-  const pathname = usePathname();
+export default function Nav({ theme, onToggle, target }: NavProps) {
+  const current = usePathname();
+  const pathname = target || current;
   const [menuOpen, setMenuOpen] = useState(false);
   const { isAdmin } = useAuth();
 
