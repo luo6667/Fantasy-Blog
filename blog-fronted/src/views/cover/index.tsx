@@ -1,3 +1,5 @@
+import Image from 'next/image';
+
 import CoverContent from './CoverContent';
 
 /**
@@ -9,10 +11,20 @@ import CoverContent from './CoverContent';
 export default function Cover() {
   return (
     <main className="relative flex h-screen w-screen flex-col items-center justify-center overflow-hidden bg-[#191613]">
-      {/* 动态壁纸视频 — 全屏背景（加载失败时显示深色底色，保证白色文字可读） */}
+      {/* 静态封面先显示，视频加载或播放失败时保留同一幅背景。 */}
+      <Image
+        src="/media/cover-wallpaper-poster.webp"
+        alt=""
+        fill
+        priority
+        unoptimized
+        sizes="100vw"
+        className="pointer-events-none object-cover"
+      />
       <video
         className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-        src="https://duoduowallpaper.fp.ps.netease.com/file/69bb69891f71e9c2b64c6336EcvtVzXo07"
+        src="/media/cover-wallpaper.mp4"
+        poster="/media/cover-wallpaper-poster.webp"
         autoPlay
         loop
         muted
