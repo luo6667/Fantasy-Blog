@@ -18,7 +18,7 @@ export default function About() {
           <Reveal>
             <div className="flex items-start gap-5 lg:block">
               <div className="h-24 w-24 shrink-0 overflow-hidden border border-[var(--color-border)] bg-accent-soft p-1 lg:h-36 lg:w-36">
-                <SafeImg src="/head.jpg" alt="Fantasy 的头像" priority sizes="144px" className="h-full w-full" />
+                <SafeImg src="/avatars/288.webp" alt="Fantasy 的头像" priority sizes="144px" className="h-full w-full" />
               </div>
               <div className="pt-1 lg:mt-6">
                 <Eyebrow>{ABOUT_PROFILE.eyebrow}</Eyebrow>

@@ -1,5 +1,16 @@
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+
 import bundleAnalyzer from '@next/bundle-analyzer';
 import type { NextConfig } from 'next';
+
+function mediaVersion(ext: string) {
+  const hash = createHash('sha256');
+  for (const file of readdirSync('public/media').sort()) {
+    if (file.endsWith(ext)) hash.update(readFileSync('public/media/' + file));
+  }
+  return hash.digest('hex').slice(0, 12);
+}
 
 /**
  * 📘 next.config.ts —— Next.js 16 配置文件（技术栈：App Router + Turbopack + React 19）
@@ -25,16 +36,26 @@ const DEV_ORIGINS = (process.env.DEV_ORIGINS ?? '192.168.31.85')
 const nextConfig: NextConfig = {
   // 构建在 CI 完成，服务器只跑产物：standalone 把运行所需的最小 node_modules 一起打进去
   output: 'standalone',
+  env: {
+    VIDEO_VERSION: mediaVersion('.mp4'),
+    POSTER_VERSION: mediaVersion('.webp'),
+  },
   reactCompiler: true,
   reactStrictMode: true,
   devIndicators: false,
   allowedDevOrigins: DEV_ORIGINS,
   headers() {
     return Promise.resolve([
+      { source: '/:group(avatars|reactions)/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
       { source: '/images/desk-cat/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
       {
         source: '/media/:file*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }],
+      },
+      {
+        source: '/media/:file*',
+        has: [{ type: 'query', key: 'v', value: '[a-f0-9]{12}' }],
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
       },
     ]);
   },

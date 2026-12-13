@@ -26,7 +26,15 @@ export const metadata: Metadata = {
   metadataBase: SITE_URL,
   title: website.name,
   description: website.description,
-  icons: { icon: '/head.jpg' },
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '32x32' },
+      ...['32', '48', '192'].map((size) => ({
+        url: `/avatars/${size}.png`, sizes: `${size}x${size}`, type: 'image/png',
+      })),
+    ],
+    apple: '/avatars/180.png',
+  },
   openGraph: {
     siteName: SITE_AUTHOR,
     title: website.name,

@@ -49,7 +49,7 @@ export default function Nav({ theme, onToggle, target }: NavProps) {
             whileTap={{ scale: 0.92 }}
             transition={springBtn}
           >
-            <SafeImg src="/head.jpg" alt="" priority sizes="32px" className="h-8 w-8 rounded-full" />
+            <SafeImg src="/avatars/64.webp" alt="" priority sizes="32px" className="h-8 w-8 rounded-full" />
           </MotionLink>
 
           <Link

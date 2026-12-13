@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 
 export default function CoverVideo() {
+  const version = process.env.VIDEO_VERSION ?? 'local';
   const ref = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -97,15 +98,14 @@ export default function CoverVideo() {
       ref={ref}
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-[250ms] motion-reduce:hidden"
-      poster="/media/cover-wallpaper-poster.webp"
       preload="auto"
       autoPlay
       loop
       muted
       playsInline
     >
-      <source media="(orientation: portrait)" src="/media/cover-wallpaper-portrait.mp4" type="video/mp4" />
-      <source src="/media/cover-wallpaper.mp4" type="video/mp4" />
+      <source media="(orientation: portrait)" src={`/media/cover-wallpaper-portrait.mp4?v=${version}`} type="video/mp4" />
+      <source src={`/media/cover-wallpaper.mp4?v=${version}`} type="video/mp4" />
     </video>
   );
 }

@@ -1,0 +1,46 @@
+/* 按原弹簧参数（刚度 120、阻尼 14、质量 0.8）每 50ms 采样，首帧无需等待 React。 */
+@media (prefers-reduced-motion: no-preference) {
+  .avatar {
+    animation: enter 1s linear(
+      0, 0.1388, 0.4053, 0.6605, 0.8492, 0.9643, 1.021,
+      1.0395, 1.0377, 1.0278, 1.0169, 1.0083, 1.0027, 0.9997,
+      0.9985, 0.9984, 0.9987, 0.9992, 0.9996, 0.9998, 1
+    ) both;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: scale(0) rotate(-15deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .content > :is(p, h1) {
+    animation: rise 600ms cubic-bezier(.19, .75, .26, 1) both, fade 200ms ease-out both;
+    animation-delay: 20ms;
+  }
+
+  .content > h1 {
+    animation-delay: 80ms;
+  }
+
+  .content > p:last-of-type {
+    animation-delay: 140ms;
+  }
+}
+
+@keyframes rise {
+  from { transform: translateY(20px); }
+  to { transform: translateY(0); }
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

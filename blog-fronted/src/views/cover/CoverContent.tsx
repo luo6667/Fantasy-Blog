@@ -3,7 +3,9 @@
 import { motion } from 'motion/react';
 
 import { MotionLink, SafeImg } from '@/components/common';
-import { heroItem, springBtn, springSlow, staggerContainer } from '@/lib/motion';
+import { springBtn } from '@/lib/motion';
+
+import styles from './CoverContent.module.css';
 
 const btnCover =
   'inline-flex items-center gap-1.5 rounded-md border-[1.5px] border-accent/50 bg-transparent px-[1.125rem] py-2.5 font-[inherit] text-sm font-semibold text-white/80 backdrop-blur-sm transition-[border-color,color,background,box-shadow] duration-[250ms] hover:border-accent hover:bg-accent hover:text-[var(--color-on-accent)] hover:shadow-lg hover:shadow-accent/30';
@@ -16,19 +18,9 @@ const btnCover =
  */
 export default function CoverContent() {
   return (
-    <motion.div
-      className="relative z-[1] flex flex-col items-center text-center"
-      initial="hidden"
-      animate="show"
-      variants={staggerContainer}
-    >
+    <div className={`relative z-[1] flex flex-col items-center text-center ${styles.content ?? ''}`}>
       {/* 头像 + 呼吸光环 */}
-      <motion.div
-        className="relative mb-8"
-        initial={{ scale: 0, opacity: 0, rotate: -15 }}
-        animate={{ scale: 1, opacity: 1, rotate: 0 }}
-        transition={{ ...springSlow, stiffness: 120, damping: 14, mass: 0.8 }}
-      >
+      <div className={`relative mb-8 ${styles.avatar ?? ''}`}>
         <motion.div
           className="absolute -inset-4 rounded-full bg-white/20 blur-2xl"
           animate={{ scale: [1, 1.2, 1], opacity: [0.25, 0.55, 0.25] }}
@@ -40,37 +32,34 @@ export default function CoverContent() {
           transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
         />
         <SafeImg
-          src="/head.jpg"
+          src="/avatars/320.webp"
           alt="Fantasy"
           priority
           sizes="160px"
           className="h-40 w-40 rounded-full border-[3px] border-white/30 shadow-2xl shadow-black/30"
         />
-      </motion.div>
+      </div>
 
       {/* 欢迎来到 */}
-      <motion.p
-        variants={heroItem}
+      <p
         className="mb-2 text-sm font-medium uppercase tracking-[0.1em] text-white/70"
       >
         欢迎来到
-      </motion.p>
+      </p>
 
       {/* 主标题 */}
-      <motion.h1
-        variants={heroItem}
+      <h1
         className="mb-3 text-[clamp(2.25rem,5vw,3.5rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-white"
       >
         Fantasy 的个人博客
-      </motion.h1>
+      </h1>
 
       {/* 副标题 */}
-      <motion.p
-        variants={heroItem}
+      <p
         className="mb-10 max-w-md text-base leading-[1.65] text-white/60"
       >
         全栈工程师，专注于 Web 开发与 AI 应用
-      </motion.p>
+      </p>
 
       {/* 按钮组 */}
       <div className="flex flex-wrap items-center justify-center gap-3">
@@ -116,6 +105,6 @@ export default function CoverContent() {
           <i className="iconfont icon-GitHub" /> GitHub
         </motion.a>
       </div>
-    </motion.div>
+    </div>
   );
 }
