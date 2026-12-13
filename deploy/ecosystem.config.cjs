@@ -4,11 +4,8 @@
  * 后端是 Go，由 systemd 单元 blog-server.service 管理（见
  * blog-server/deploy/systemd/blog-server.service），不在这里出现。
  *
- * 关键点：cwd 指向 current 软链。发布时切换软链再 reload，
- * 新进程的 cwd 就解析到新的发布目录，旧发布目录随时可以回滚。
- *
- * 注意：pm2 会把 cwd 记成字符串 "{APP_ROOT}/current/xxx"，
- * 真正 chdir 发生在进程启动那一刻，所以切软链后必须 reload 才生效。
+ * PM2 可能记住旧发布的绝对路径。切换 current 后由 deploy.sh
+ * 重新注册 blog-web，确认实际工作目录正确后才清理历史版本。
  */
 const path = require('node:path');
 

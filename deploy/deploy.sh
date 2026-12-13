@@ -16,7 +16,7 @@
 # ── 目录约定 ────────────────────────────────────────────────────────────────
 #   /www/wwwroot/personal-blog/
 #   ├── releases/<UTC时间戳>-<sha7>/   每次发布一份完整代码（前端只带 .next/standalone 产物）
-#   ├── current -> releases/xxx/       PM2 的工作目录指向这里，切换软链 + reload 即上线
+#   ├── current -> releases/xxx/       切换软链后重新注册 PM2，并核对进程工作目录
 #   ├── shared/                        跨发布复用，回滚不会动它
 #   │   ├── backend.env                → 软链为 blog-server/.env
 #   │   ├── frontend.env.local         → 软链为 blog-fronted/.env.local
@@ -217,69 +217,42 @@ restart_backend() {
   return 0
 }
 
-# PM2 只负责 Next 前端。
-pm2_start_or_reload_web() {
-  # 先删后起：确保 script/cwd/env 完全按新 ecosystem 生效（standalone 与旧 next start 的入口不同）
-  pm2 delete blog-web >/dev/null 2>&1 || true
-  pm2 start "$PM2_FILE" --only blog-web 2>&1 | sed 's/^/    /'
-  pm2 save >/dev/null 2>&1 || true
-  pm2 describe blog-web >/dev/null 2>&1
-}
-
-build_backend() {
-  local rel="$1"
-  if command -v go >/dev/null 2>&1; then
-    log "构建后端（go build）"
-    (
-      cd "$rel/blog-server"
-      CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o bin/server ./cmd/server
-    )
-  else
-    log "跳过后端编译（使用发布目录内的预编译产物）"
-  fi
-  [ -x "$rel/blog-server/bin/server" ] || {
-    err "后端可执行文件缺失：blog-server/bin/server（请安装 Go 或由 CI 预编译后随代码上传）"
-    exit 1
-  }
-  ok "后端构建完成"
-}
-
-# 后端由 systemd 托管：切换软链后 restart，失败只回滚软链与重启。
-restart_backend() {
-  systemctl restart "$SYSTEMD_UNIT" 2>&1 | sed 's/^/    /' || return 1
-  return 0
-}
-
-# PM2 只负责 Next 前端。
-pm2_start_or_reload_web() {
-  pm2 startOrReload "$PM2_FILE" --only blog-web --update-env 2>&1 | sed 's/^/    /'
-  pm2 save >/dev/null 2>&1 || true
-  pm2 describe blog-web >/dev/null 2>&1
+web_complete() {
+  local dir="$1" file
+  for file in server.js .next/BUILD_ID .next/server/app-paths-manifest.json node_modules/next/dist/server/next.js; do
+    [ -s "$dir/$file" ] || { err "前端产物缺失：$dir/$file"; return 1; }
+  done
+  [ -d "$dir/.next/static/chunks" ] || { err "缺少前端静态资源"; return 1; }
 }
 
 assemble_web() {
-  local rel="$1"
-  local src="$rel/web-standalone"
-  local dest="$rel/blog-fronted/.next/standalone"
-
-  # 前端在 GitHub Actions 里构建（standalone），服务器只做搬运，不跑 npm/next build。
-  [ -f "$src/server.js" ] || {
-    err "缺少前端构建产物：web-standalone/server.js（CI 未上传或 rsync 排除规则有误）"
-    exit 1
-  }
+  local rel="$1" dest="$1/blog-fronted/.next/standalone"
+  [ -s "$rel/web-standalone.tgz" ] || { err "缺少 web-standalone.tgz"; return 1; }
   mkdir -p "$rel/blog-fronted/.next"
-  rm -rf -- "$dest"
-  mv -- "$src" "$dest"
-  [ -f "$dest/server.js" ] || { err "前端产物搬运失败：.next/standalone/server.js"; exit 1; }
-  ok "前端产物就绪（standalone，服务器无需 node_modules）"
+  mkdir "$dest"
+  tar -xzf "$rel/web-standalone.tgz" -C "$dest"
+  web_complete "$dest" || return 1
+  ok "前端构建产物校验通过"
 }
 
-# ── PM2 ─────────────────────────────────────────────────────────────────────
-pm2_start_or_reload() {
-  local app="$1"
-  pm2 startOrReload "$PM2_FILE" --only "$app" --update-env 2>&1 | sed 's/^/    /'
-  pm2 save >/dev/null 2>&1 || true
-  pm2 describe "$app" >/dev/null 2>&1
+web_running_from_current() {
+  local pid dir
+  pid="$(pm2 pid blog-web)" || return 1
+  [[ "$pid" =~ ^[1-9][0-9]*$ ]] || return 1
+  dir="$(readlink -f "$CURRENT_LINK/blog-fronted/.next/standalone")" || return 1
+  [ "$(readlink "/proc/$pid/cwd")" = "$dir" ]
+}
+
+start_web() {
+  # startOrReload 可能保留旧版本的绝对路径，重新注册并核对进程实际工作目录。
+  web_complete "$CURRENT_LINK/blog-fronted/.next/standalone" || return 1
+  pm2 delete blog-web >/dev/null 2>&1 || true
+  BLOG_ROOT="$APP_ROOT" pm2 start "$PM2_FILE" --only blog-web || return 1
+  wait_http "$WEB_HEALTH_URL" "blog-web" 20 || return 1
+  wait_http "${WEB_HEALTH_URL}home" "首页" 5 || return 1
+  wait_http "${WEB_HEALTH_URL}blog" "博客" 5 || return 1
+  web_running_from_current || { err "blog-web 未运行在 current 目录"; return 1; }
+  pm2 save >/dev/null
 }
 
 wait_http() {
@@ -341,7 +314,7 @@ previous_release() {
   while IFS= read -r d; do
     [ "$(readlink -f "$d")" = "$cur" ] && continue
     [ -x "$d/blog-server/bin/server" ] || continue
-    [ -f "$d/blog-fronted/.next/standalone/server.js" ] || continue
+    web_complete "$d/blog-fronted/.next/standalone" || continue
     printf '%s\n' "$d"
     return 0
   done < <(find "$RELEASES_DIR" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -r)
@@ -350,6 +323,7 @@ previous_release() {
 
 cleanup_releases() {
   local cur kept=0 d
+  web_running_from_current || { warn "前端运行目录未确认，跳过清理"; return 0; }
   cur="$(current_release)"
   while IFS= read -r d; do
     [ "$(readlink -f "$d")" = "$cur" ] && continue
@@ -433,13 +407,12 @@ cmd_deploy() {
     exit 1
   fi
 
-  if ! pm2_start_or_reload_web || ! wait_http "$WEB_HEALTH_URL" "blog-web" 40; then
+  if ! start_web; then
     err "前端启动失败，自动回滚"
     if [ -n "$prev" ]; then
       switch_current "$prev"
       restart_backend || true
-      pm2_start_or_reload_web || true
-      wait_http "$WEB_HEALTH_URL" "blog-web(回滚后)" 30 || true
+      start_web || err "前端回滚失败，请检查 PM2 日志"
     fi
     exit 1
   fi
@@ -456,6 +429,7 @@ cmd_rollback() {
   [ -n "${target:-}" ] || { err "找不到可回滚的发布目录"; exit 1; }
   target="$(readlink -f "$target")"
   [ -d "$target" ] || { err "回滚目标不存在：$target"; exit 1; }
+  web_complete "$target/blog-fronted/.next/standalone"
 
   ensure_dirs
   check_tools
@@ -467,8 +441,7 @@ cmd_rollback() {
 
   restart_backend || { err "后端重启失败"; exit 1; }
   wait_http "$API_HEALTH_URL" "blog-server" 30 || exit 1
-  pm2_start_or_reload_web || { err "前端重启失败"; exit 1; }
-  wait_http "$WEB_HEALTH_URL" "blog-web" 40 || exit 1
+  start_web || { err "前端重启失败"; exit 1; }
 
   ok "回滚完成"
   cmd_status

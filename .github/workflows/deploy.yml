@@ -12,9 +12,9 @@
 #              SITE_URL（可选，默认 https://fantasynote.cloud）
 #
 # 发布流程（全部在服务器上执行 deploy/deploy.sh）：
-#   本地 CI 交叉编译 Linux 后端 → rsync 到 releases/<时间戳>-<sha7>/
-#   → 服务器 npm ci + next build → 切 current 软链
-#   → systemctl restart blog-server + PM2 reload blog-web
+#   CI 构建 Linux 后端和前端压缩包 → rsync 到 releases/<时间戳>-<sha7>/
+#   → 服务器解包并校验 → 切 current 软链
+#   → systemctl restart blog-server + PM2 重新创建 blog-web
 #   → 两端健康检查 → 按需 revalidate → 失败自动回滚
 # ─────────────────────────────────────────────────────────────────────────────
 name: Deploy
@@ -162,14 +162,6 @@ jobs:
         with:
           name: blog-web-standalone
 
-      - name: 解包前端产物
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.action != 'rollback' }}
-        run: |
-          set -euo pipefail
-          mkdir -p web-standalone
-          tar -xzf web-standalone.tgz -C web-standalone
-          test -f web-standalone/server.js
-
       - name: 准备 SSH
         run: |
           set -euo pipefail
@@ -236,6 +228,8 @@ jobs:
           # 先建目录，这样即使跳过了 bootstrap 也能发布（releases/ 必须存在 rsync 才能创建子目录）
           ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$SSH_USER@$SSH_HOST" \
             "mkdir -p '$APP_ROOT/releases/$REL' '$APP_ROOT/logs'"
+          # 原样传输 web-standalone.tgz，避免源码排除规则过滤包内的 .next、node_modules 和 dist。
+          test -s web-standalone.tgz
           rsync -az --delete --no-owner --no-group \
             --exclude '.git' \
             --exclude '.github' \
@@ -256,7 +250,6 @@ jobs:
             --exclude '.vscode' \
             --exclude '.tools' \
             --exclude 'perf-baseline' \
-            --exclude 'web-standalone.tgz' \
             -e "ssh -p $SSH_PORT -i ~/.ssh/deploy_key -o IdentitiesOnly=yes" \
             ./ "$SSH_USER@$SSH_HOST:$APP_ROOT/releases/$REL/"
 
@@ -284,17 +277,19 @@ jobs:
             "bash '$APP_ROOT/current/deploy/deploy.sh' rollback"
 
       - name: 线上健康检查
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.action != 'rollback' }}
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.action != 'bootstrap' }}
         run: |
           set -euo pipefail
           for i in $(seq 1 12); do
-            if curl -fsS --max-time 5 "$SITE_URL/api/health" >/dev/null; then
+            if curl -fsS --max-time 5 "$SITE_URL/api/health" >/dev/null &&
+               curl -fsS --max-time 10 "$SITE_URL/home" >/dev/null &&
+               curl -fsS --max-time 10 "$SITE_URL/blog" >/dev/null; then
               echo "线上健康：$SITE_URL"
               exit 0
             fi
             sleep 5
           done
-          echo "::error::线上健康检查失败：$SITE_URL/api/health"
+          echo "::error::线上健康检查失败：请检查 /api/health、/home 和 /blog"
           exit 1
 
       - name: 汇总
