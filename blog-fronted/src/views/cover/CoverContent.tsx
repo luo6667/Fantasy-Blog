@@ -1,20 +1,94 @@
 'use client';
 
 import { motion } from 'motion/react';
+import { useRouter } from 'next/navigation';
+import { type ReactNode, useEffect, useRef } from 'react';
 
 import { MotionLink, SafeImg } from '@/components/common';
 import { springBtn } from '@/lib/motion';
 
 import styles from './CoverContent.module.css';
 
+const destinations = [
+  { href: '/home', label: '进入主页' },
+  { href: '/blog', label: '阅读博客' },
+  { href: '/plan', label: '查看规划' },
+];
+
+const linkProps = {
+  className: 'group inline-flex rounded-md',
+  whileHover: 'hover',
+  whileTap: 'tap',
+};
+
 const btnCover =
-  'inline-flex items-center gap-1.5 rounded-md border-[1.5px] border-accent/50 bg-transparent px-[1.125rem] py-2.5 font-[inherit] text-sm font-semibold text-white/80 backdrop-blur-sm transition-[border-color,color,background,box-shadow] duration-[250ms] hover:border-accent hover:bg-accent hover:text-[var(--color-on-accent)] hover:shadow-lg hover:shadow-accent/30';
+  'pointer-events-none inline-flex items-center gap-1.5 rounded-md border-[1.5px] border-accent/50 bg-transparent px-[1.125rem] py-2.5 font-[inherit] text-sm font-semibold text-white/80 backdrop-blur-sm transition-[border-color,color,background,box-shadow] duration-[250ms] group-hover:border-accent group-hover:bg-accent group-hover:text-[var(--color-on-accent)] group-hover:shadow-lg group-hover:shadow-accent/30';
+
+// 点击区域留在原位，只有内部的视觉层响应悬停与按压。
+function ButtonFace({ children }: { children: ReactNode }) {
+  return (
+    <motion.span
+      className={btnCover}
+      variants={{ hover: { scale: 1.04, y: -2 }, tap: { scale: 0.94 } }}
+      transition={springBtn}
+    >
+      {children}
+    </motion.span>
+  );
+}
+
+function CoverLinks() {
+  const router = useRouter();
+  const timer = useRef<number | undefined>(undefined);
+
+  function cancelHover() {
+    window.clearTimeout(timer.current);
+  }
+  useEffect(() => cancelHover, []);
+
+  function prepare(href: string) {
+    cancelHover();
+    if (!navigator.onLine || document.hidden) return;
+    const video = document.querySelector('video');
+    // 自动播放受限时仍可直接点击导航，不为预取争抢视频首帧带宽。
+    if (video && (video.paused || video.currentTime === 0 || video.readyState < 3)) return;
+    router.prefetch(href);
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-3">
+      {destinations.map(({ href, label }) => (
+        <MotionLink
+          key={href}
+          {...linkProps}
+          href={href}
+          prefetch={false}
+          onMouseEnter={() => {
+            cancelHover();
+            timer.current = window.setTimeout(() => { prepare(href); }, 100);
+          }}
+          onMouseLeave={cancelHover}
+          onTouchStart={() => { prepare(href); }}
+          onFocus={(event) => {
+            if (event.currentTarget.matches(':focus-visible')) prepare(href);
+          }}
+          onClick={cancelHover}
+        >
+          <ButtonFace>{label}</ButtonFace>
+        </MotionLink>
+      ))}
+      <motion.a {...linkProps} href="https://github.com/luo6667" target="_blank" rel="noreferrer">
+        <ButtonFace><i className="iconfont icon-GitHub" /> GitHub</ButtonFace>
+      </motion.a>
+    </div>
+  );
+}
 
 /**
  * 封面页内容（client 子组件）
  *
  * 头像 + 欢迎语 + 导航按钮的入场/呼吸动画。静态壁纸与遮罩由
- * 父级渲染。首屏优先加载壁纸视频，导航链接按点击加载。
+ * 父级渲染。首屏优先加载壁纸视频，导航链接按意图预取。
  */
 export default function CoverContent() {
   return (
@@ -61,50 +135,7 @@ export default function CoverContent() {
         全栈工程师，专注于 Web 开发与 AI 应用
       </p>
 
-      {/* 按钮组 */}
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        <MotionLink
-          href="/home"
-          prefetch={false}
-          className={btnCover}
-          whileHover={{ scale: 1.04, y: -2 }}
-          whileTap={{ scale: 0.94 }}
-          transition={springBtn}
-        >
-          进入主页
-        </MotionLink>
-        <MotionLink
-          href="/blog"
-          prefetch={false}
-          className={btnCover}
-          whileHover={{ scale: 1.04, y: -2 }}
-          whileTap={{ scale: 0.94 }}
-          transition={springBtn}
-        >
-          阅读博客
-        </MotionLink>
-        <MotionLink
-          href="/plan"
-          prefetch={false}
-          className={btnCover}
-          whileHover={{ scale: 1.04, y: -2 }}
-          whileTap={{ scale: 0.94 }}
-          transition={springBtn}
-        >
-          查看规划
-        </MotionLink>
-        <motion.a
-          href="https://github.com/luo6667"
-          target="_blank"
-          rel="noreferrer"
-          className={btnCover}
-          whileHover={{ scale: 1.04, y: -2 }}
-          whileTap={{ scale: 0.94 }}
-          transition={springBtn}
-        >
-          <i className="iconfont icon-GitHub" /> GitHub
-        </motion.a>
-      </div>
+      <CoverLinks />
     </div>
   );
 }
