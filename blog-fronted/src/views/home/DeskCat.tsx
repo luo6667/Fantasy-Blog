@@ -1,35 +1,15 @@
 'use client'
 
 import Image from 'next/image'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
+
+import { useVisibleMotion } from '@/hooks/useVisibleMotion'
 
 import styles from './DeskCat.module.css'
 
 export default function DeskCat() {
-  const [visible, setVisible] = useState(false)
+  const [scene, visible] = useVisibleMotion<HTMLElement>()
   const [failed, setFailed] = useState(false)
-  const scene = useRef<HTMLElement>(null)
-
-  useEffect(() => {
-    let inView = false
-    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const update = () => {
-      setVisible(inView && !document.hidden && !motionPreference.matches)
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      inView = entry?.isIntersecting ?? false
-      update()
-    })
-    if (scene.current) observer.observe(scene.current)
-    document.addEventListener('visibilitychange', update)
-    motionPreference.addEventListener('change', update)
-    return () => {
-      observer.disconnect()
-      document.removeEventListener('visibilitychange', update)
-      motionPreference.removeEventListener('change', update)
-    }
-  }, [])
-
   const animated = visible && !failed
   return (
     <figure ref={scene} className={styles.scene} data-coding-cat="true">

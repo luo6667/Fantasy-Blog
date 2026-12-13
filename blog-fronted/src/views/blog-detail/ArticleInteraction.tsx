@@ -1,6 +1,5 @@
 'use client'
 
-import Image from 'next/image'
 import { type SyntheticEvent, useState } from 'react'
 
 import { SafeImg } from '@/components/common'
@@ -13,13 +12,14 @@ import {
   useRemoveReactionMutation,
   useSetReactionMutation,
 } from '@/hooks/queries'
+import { useVisibleMotion } from '@/hooks/useVisibleMotion'
 import { githubCommentAuthApi } from '@/lib/api'
 import type { ReactionType } from '@/types/api'
 
-const REACTIONS: Array<{ type: ReactionType; image: string; label: string }> = [
-  { type: 'love', image: '/reactions/love.gif', label: '很喜欢' },
-  { type: 'confused', image: '/reactions/confused.gif', label: '困惑' },
-  { type: 'correction', image: '/reactions/correction.gif', label: '有错误' },
+const REACTIONS: Array<{ type: ReactionType; label: string }> = [
+  { type: 'love', label: '很喜欢' },
+  { type: 'confused', label: '困惑' },
+  { type: 'correction', label: '有错误' },
 ]
 
 function displayName(name: string, login: string) {
@@ -34,6 +34,7 @@ export default function ArticleInteraction({
   articleID: string
   isAdmin: boolean
 }) {
+  const [reactionRow, animate] = useVisibleMotion<HTMLDivElement>()
   const [content, setContent] = useState('')
   const commenterQuery = useGitHubCommenterQuery()
   const commentsQuery = useArticleCommentsQuery(articleID)
@@ -89,7 +90,7 @@ export default function ArticleInteraction({
       <div className="border-b border-[var(--color-border-light)] pb-10 text-center">
         <p className="text-sm font-semibold text-[var(--color-text)]">这篇文章对你有帮助吗？</p>
         <p className="mt-1 text-sm text-text-muted">使用 GitHub 登录后可留下一个反馈。</p>
-        <div className="mt-6 flex flex-wrap justify-center gap-5 sm:gap-7">
+        <div ref={reactionRow} className="mt-6 flex flex-wrap justify-center gap-5 sm:gap-7">
           {REACTIONS.map((reaction) => {
             const active = reactions?.current === reaction.type
             const count = reactions?.[reaction.type] ?? 0
@@ -108,12 +109,15 @@ export default function ArticleInteraction({
                     : 'border-[var(--color-border-light)] text-text-secondary hover:border-accent hover:text-accent'
                 }`}
               >
-                <Image
-                  src={reaction.image}
+                {/* eslint-disable-next-line @next/next/no-img-element -- 使用预生成的动图和静态首帧。 */}
+                <img
+                  srcSet={animate ? `/reactions/${reaction.type}-96.webp 1x, /reactions/${reaction.type}-128.webp 2x` : undefined}
+                  src={`/reactions/${reaction.type}-64.webp`}
                   alt=""
                   width={64}
                   height={64}
-                  unoptimized
+                  loading="lazy"
+                  decoding="async"
                   className="h-16 w-16 object-contain"
                 />
                 <span className="font-medium">
