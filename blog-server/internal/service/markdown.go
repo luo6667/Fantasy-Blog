@@ -126,15 +126,16 @@ func enhanceImage(node *xhtml.Node) {
 	setHTMLAttr(node, "height", strconv.Itoa(height))
 	setHTMLAttr(node, "sizes", "(max-width: 860px) 100vw, 860px")
 	sources := make([]string, 0, 3)
-	for _, candidate := range []int{480, 960, 1600} {
-		if candidate > width {
-			continue
-		}
+	for _, candidate := range []int{480, 960, width} {
+		candidate = min(candidate, width)
 		variant := *parsed
 		variantQuery := variant.Query()
 		variantQuery.Set("w", strconv.Itoa(candidate))
 		variant.RawQuery = variantQuery.Encode()
 		sources = append(sources, fmt.Sprintf("%s %dw", variant.String(), candidate))
+		if candidate == width {
+			break
+		}
 	}
 	if len(sources) > 0 {
 		setHTMLAttr(node, "srcset", strings.Join(sources, ", "))

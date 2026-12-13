@@ -31,7 +31,7 @@ const (
 )
 
 // VariantWidths 是小屏变体宽度，与正文 srcset 里请求的 ?w= 值一一对应。
-var VariantWidths = []int{480, 960}
+var VariantWidths = []int{192, 320, 480, 960}
 
 // IsStatic 报告该 MIME 是否需要转码。
 // GIF 保留原格式以保住动画，其余静态图一律转 WebP。
@@ -57,7 +57,7 @@ func MasterSize(bounds image.Rectangle) (width, height int) {
 	if w <= MasterWidth {
 		return w, h
 	}
-	return MasterWidth, h * MasterWidth / w
+	return MasterWidth, max(1, h*MasterWidth/w)
 }
 
 // Resize 把图片等比缩到指定宽度；原图不宽于目标宽度时原样返回。
@@ -66,7 +66,7 @@ func Resize(source image.Image, width int) image.Image {
 	if bounds.Dx() <= width {
 		return source
 	}
-	height := bounds.Dy() * width / bounds.Dx()
+	height := max(1, bounds.Dy()*width/bounds.Dx())
 	resized := image.NewRGBA(image.Rect(0, 0, width, height))
 	draw.CatmullRom.Scale(resized, resized.Bounds(), source, bounds, draw.Over, nil)
 	return resized

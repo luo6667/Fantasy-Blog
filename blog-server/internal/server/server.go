@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -14,6 +16,7 @@ import (
 	"blog-server/internal/auth"
 	"blog-server/internal/config"
 	"blog-server/internal/httpx"
+	"blog-server/internal/imgproc"
 	"blog-server/internal/middleware"
 	"blog-server/internal/service"
 )
@@ -136,12 +139,18 @@ func (a *App) uploads(r *gin.Engine) {
 			httpx.Fail(c, 404, "Route not found: "+c.Request.Method+" "+c.Request.URL.RequestURI())
 			return
 		}
-		// 优化图片的 srcset 使用 ?w=480/960 请求已生成的 WebP 变体；不存在时回退主图。
-		if width := c.Query("w"); width == "480" || width == "960" {
+		width, _ := strconv.Atoi(c.Query("w"))
+		if slices.Contains(imgproc.VariantWidths, width) && filepath.Ext(absFull) == ".webp" {
 			ext := filepath.Ext(absFull)
-			candidate := strings.TrimSuffix(absFull, ext) + "-" + width + ".webp"
+			candidate := strings.TrimSuffix(absFull, ext) + "-" + strconv.Itoa(width) + ".webp"
 			if variant, err := os.Stat(candidate); err == nil && !variant.IsDir() {
 				absFull = candidate
+			} else if width < 480 {
+				// 旧上传可能只有 480px 变体。
+				fallback := strings.TrimSuffix(absFull, ext) + "-480.webp"
+				if v, err := os.Stat(fallback); err == nil && !v.IsDir() {
+					absFull = fallback
+				}
 			}
 		}
 		c.Header("Cache-Control", "public, max-age=31536000, immutable")

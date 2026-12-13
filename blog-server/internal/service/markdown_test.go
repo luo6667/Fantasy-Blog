@@ -68,3 +68,13 @@ func TestBuildTableOfContentsAddsStableAnchors(t *testing.T) {
 		}
 	}
 }
+
+func TestOptimizedImageIncludesActualMaster(t *testing.T) {
+	html, _ := RenderMarkdown("![图](/uploads/a.webp?optimized=1&w=1412&h=900)")
+	got, _ := BuildTableOfContents(html)
+	for _, width := range []string{" 480w", " 960w", " 1412w"} {
+		if strings.Count(got, width) != 1 {
+			t.Fatalf("missing or duplicate %s: %s", width, got)
+		}
+	}
+}
