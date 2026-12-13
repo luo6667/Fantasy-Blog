@@ -256,7 +256,7 @@ export default function Blog({
                     src={post.cover}
                     alt=""
                     sizes="(min-width: 640px) 144px, 88px"
-                    uploadWidth={480}
+                    thumbnail
                     className="aspect-[4/3] w-[88px] shrink-0 rounded-lg border border-[var(--color-border-light)] sm:w-36"
                   />
                 )}

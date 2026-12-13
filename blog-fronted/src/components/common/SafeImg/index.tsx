@@ -3,6 +3,26 @@
 import Image from 'next/image';
 import { useState } from 'react';
 
+import { SITE_URL } from '@/lib/seo';
+
+function responsiveSources(src: string, thumbnail: boolean) {
+  if (src === '/avatars/320.webp' || src === '/avatars/288.webp') {
+    return `/avatars/160.webp 160w, ${src} ${src.endsWith('/288.webp') ? '288' : '320'}w`;
+  }
+  if (!src.startsWith('/uploads/') && !src.startsWith(SITE_URL.origin + '/uploads/')) return;
+  const url = new URL(src, SITE_URL);
+  const width = Number(url.searchParams.get('w'));
+  if (!/^\/uploads\/[\w.-]+\.webp$/.test(url.pathname) ||
+      url.searchParams.get('optimized') !== '1' || !Number.isSafeInteger(width) || width <= 0) return;
+  const widths = thumbnail ? [192, 320, 480] : [480, 960];
+  const candidates = widths.filter((w) => w < width);
+  if (!thumbnail || width <= 480) candidates.push(width);
+  return candidates.map((w) => {
+    url.searchParams.set('w', String(w));
+    return `${url.pathname}${url.search} ${String(w)}w`;
+  }).join(', ');
+}
+
 /**
  * 图片加载兜底组件（基于 next/image）
  *
@@ -24,8 +44,8 @@ interface SafeImgProps {
   priority?: boolean;
   /** next/image 的 sizes 提示（宽度不固定时建议传，用于生成合理 srcset） */
   sizes?: string;
-  /** 后端已生成的 WebP 变体宽度。 */
-  uploadWidth?: 480 | 960;
+  /** 列表和预览只需小尺寸。 */
+  thumbnail?: boolean;
 }
 
 export default function SafeImg({
@@ -35,7 +55,7 @@ export default function SafeImg({
   fallbackText = '🖼',
   priority,
   sizes,
-  uploadWidth,
+  thumbnail = false,
 }: SafeImgProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const failed = failedSrc === src;
@@ -55,27 +75,38 @@ export default function SafeImg({
     );
   }
 
-  const [pathname, query] = src.split('?');
-  const params = new URLSearchParams(query);
-  const isOptimizedUpload =
-    /^\/uploads\/[^/]+\.webp$/.test(pathname ?? '') && params.get('optimized') === '1';
-  if (isOptimizedUpload && uploadWidth) params.set('w', String(uploadWidth));
+  const srcSet = responsiveSources(src, thumbnail);
+  const onError = () => { setFailedSrc(src); };
 
   return (
     <span className={`relative block overflow-hidden ${className ?? ''}`}>
-      <Image
-        src={isOptimizedUpload && uploadWidth ? `${pathname ?? ''}?${params.toString()}` : src}
-        alt={alt ?? ''}
-        fill
-        sizes={sizes}
-        priority={priority}
-        unoptimized={isOptimizedUpload || /^https?:\/\//i.test(src)}
-        draggable={false}
-        className="object-cover"
-        onError={() => {
-          setFailedSrc(src);
-        }}
-      />
+      {srcSet || src.startsWith('/avatars/') ? (
+        // eslint-disable-next-line @next/next/no-img-element -- 使用已生成的尺寸，避免对 WebP 再次转码。
+        <img
+          sizes={srcSet ? sizes : undefined}
+          srcSet={srcSet}
+          src={src}
+          alt={alt ?? ''}
+          className="absolute inset-0 h-full w-full object-cover"
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
+          decoding="async"
+          draggable={false}
+          onError={onError}
+        />
+      ) : (
+        <Image
+          src={src}
+          alt={alt ?? ''}
+          fill
+          sizes={sizes}
+          priority={priority}
+          unoptimized={/^https?:\/\//i.test(src)}
+          draggable={false}
+          className="object-cover"
+          onError={onError}
+        />
+      )}
     </span>
   );
 }

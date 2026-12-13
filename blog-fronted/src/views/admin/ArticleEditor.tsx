@@ -320,7 +320,7 @@ export default function ArticleEditor() {
                       src={cover}
                       alt="封面预览"
                       sizes="80px"
-                      uploadWidth={480}
+                      thumbnail
                       className="h-12 w-20 rounded"
                     />
                     <button

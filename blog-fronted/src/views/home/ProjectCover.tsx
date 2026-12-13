@@ -4,7 +4,7 @@ import type { HomeProjectItem } from '@/types/api';
 /**
  * 项目封面
  *
- * 有 cover 时走 next/image（固定比例、懒加载）；没有封面时生成一张静态抽象封面——
+ * 有 cover 时由 SafeImg 选择合适的图片尺寸（固定比例、懒加载）；没有封面时生成一张静态抽象封面——
  * 纯 SVG 几何图形，不请求任何图片，也不使用滤镜/动画。
  */
 export default function ProjectCover({
