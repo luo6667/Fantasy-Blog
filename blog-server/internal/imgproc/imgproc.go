@@ -77,13 +77,17 @@ func EncodeWebP(w io.Writer, source image.Image) error {
 	return webp.Encode(w, source, webp.Options{Quality: Quality, Method: 4})
 }
 
-// EncodeWebPSize 只编码不落盘，返回字节数。迁移脚本的 dry-run 用它给出真实体积。
-func EncodeWebPSize(source image.Image) (int, error) {
+// MigrationMaster 为旧 PNG 保留原始分辨率、透明度和文字细节。
+// 预览和落盘共用编码器，保证预估的主图大小准确。
+func MigrationMaster(source image.Image, png bool) ([]byte, error) {
 	var buf bytes.Buffer
-	if err := EncodeWebP(&buf, source); err != nil {
-		return 0, err
+	var err error
+	if png {
+		err = webp.Encode(&buf, source, webp.Options{Lossless: true, Method: 4})
+	} else {
+		err = EncodeWebP(&buf, source)
 	}
-	return buf.Len(), nil
+	return buf.Bytes(), err
 }
 
 // ValidateBounds 拒绝零尺寸与超大图。

@@ -1,7 +1,7 @@
 // Command imgmigrate 把存量文章里的 PNG / JPEG 图片迁移到 WebP。
 //
 // 迁移必须同时做完三件事，少任何一件都不会变快：
-//  1. 为大图生成 <stem>.webp 主图与 -480 / -960 变体（参数与上传接口完全一致）；
+//  1. 为大图生成 <stem>.webp 主图与 各档缩略图（参数与上传接口完全一致）；
 //  2. 把正文 Markdown 里的 /uploads/xxx.png 改写成
 //     /uploads/xxx.webp?optimized=1&w=<宽>&h=<高> ——
 //     enhanceImage 靠 optimized=1 判断是否注入 srcset 与 width/height，漏了它等于白转；
@@ -95,6 +95,7 @@ func main() {
 	all := flag.Bool("all", false, "无视 -min-kb，处理所有 PNG/JPEG")
 	apply := flag.Bool("apply", false, "真正执行：写文件 + 备份 + 更新数据库（默认只预览）")
 	articleID := flag.String("article", "", "只处理指定文章 ID")
+	thumbnails := flag.Bool("thumbnails", false, "只为已有 WebP 主图补缺失缩略图，不连接数据库")
 	backupDir := flag.String("backup-dir", "backups", "备份文件输出目录")
 	revalidate := flag.Bool("revalidate", true, "执行后触发 Next.js 页面重建")
 	uploadDir := flag.String("upload-dir", env("UPLOAD_DIR", "uploads"), "图片所在目录")
@@ -107,6 +108,12 @@ func main() {
 	mysqlDB := flag.String("mysql-database", env("MYSQL_DATABASE", "jianli"), "MySQL 库名")
 	flag.Parse()
 
+	if *thumbnails {
+		if err := backfillThumbnails(*uploadDir, *apply); err != nil {
+			fail("补图失败: %v", err)
+		}
+		return
+	}
 	cfg := &config.Config{
 		MySQLHost:         *mysqlHost,
 		MySQLPort:         *mysqlPort,
@@ -267,6 +274,10 @@ func (m *migrator) inspect(stem, ext string) *imageJob {
 		job.Width, job.Height = img.Bounds().Dx(), img.Bounds().Dy()
 		if src, statErr := os.Stat(filepath.Join(m.uploadDir, job.Name)); statErr == nil {
 			job.SrcBytes = src.Size()
+			if job.DstBytes >= job.SrcBytes {
+				job.Status = statusSkip
+				job.Reason = "已有 WebP 未缩小"
+			}
 		}
 		return job
 	}
@@ -303,13 +314,21 @@ func (m *migrator) inspect(stem, ext string) *imageJob {
 		return job
 	}
 	job.Width, job.Height = imgproc.MasterSize(img.Bounds())
-	size, err := imgproc.EncodeWebPSize(imgproc.Resize(img, job.Width))
+	if ext == "png" {
+		job.Width, job.Height = img.Bounds().Dx(), img.Bounds().Dy()
+	}
+	encoded, err := imgproc.MigrationMaster(imgproc.Resize(img, job.Width), ext == "png")
 	if err != nil {
 		job.Status = statusSkip
 		job.Reason = "编码失败"
 		return job
 	}
-	job.DstBytes = int64(size)
+	job.DstBytes = int64(len(encoded))
+	if job.DstBytes >= job.SrcBytes {
+		job.Status = statusSkip
+		job.Reason = "转码后未缩小"
+		return job
+	}
 	job.Status = statusConvert
 	return job
 }
@@ -322,6 +341,9 @@ func (m *migrator) rewrite(content string, jobs map[string]*imageJob) string {
 			return match
 		}
 		host, stem, ext := sub[1], sub[2], sub[3]
+		if host != "" && host != "https://fantasynote.cloud" && host != "https://www.fantasynote.cloud" {
+			return match
+		}
 		job := jobs[stem+"."+strings.ToLower(ext)]
 		if job == nil || job.Status == statusSkip || job.Width <= 0 {
 			return match
@@ -368,9 +390,10 @@ func (m *migrator) report(changes []*articleChange) {
 // apply 落盘并更新数据库。
 func (m *migrator) apply(changes []*articleChange) error {
 	written := 0
+	seen := make(map[string]bool)
 	for _, change := range changes {
 		for _, job := range change.Jobs {
-			if job.Status != statusConvert {
+			if job.Status != statusConvert || seen[job.Name] {
 				continue
 			}
 			buf, err := os.ReadFile(filepath.Join(m.uploadDir, job.Name))
@@ -381,27 +404,47 @@ func (m *migrator) apply(changes []*articleChange) error {
 			if err != nil {
 				return fmt.Errorf("%s: %w", job.Name, err)
 			}
-			if _, _, _, err := imgproc.StoreImage(m.uploadDir, job.Stem, img); err != nil {
+			master := imgproc.Resize(img, job.Width)
+			encoded, err := imgproc.MigrationMaster(master, job.Ext == "png")
+			if err != nil {
+				return err
+			}
+			if int64(len(encoded)) != job.DstBytes {
+				return fmt.Errorf("图片已变更: %s", job.Name)
+			}
+			if _, err := fillVariants(m.uploadDir, job.Stem, master, true); err != nil {
+				return err
+			}
+			if err := writeNew(filepath.Join(m.uploadDir, job.Stem+".webp"), encoded); err != nil {
 				return fmt.Errorf("%s: %w", job.Name, err)
 			}
+			seen[job.Name] = true
 			written++
 		}
 	}
 
-	updated := 0
-	for _, change := range changes {
-		if err := m.db.Model(&model.Article{}).
-			Where("id = ?", change.ID).
-			UpdateColumns(map[string]any{
-				"content":     change.NewContent,
-				"contentHtml": change.NewHTML,
-			}).Error; err != nil {
-			return fmt.Errorf("文章 %s: %w", change.ID, err)
+	err := m.db.Transaction(func(tx *gorm.DB) error {
+		for _, change := range changes {
+			result := tx.Model(&model.Article{}).
+				Where("id = ? AND BINARY content = ?", change.ID, change.OldContent).
+				UpdateColumns(map[string]any{
+					"content":     change.NewContent,
+					"contentHtml": change.NewHTML,
+				})
+			if result.Error != nil {
+				return result.Error
+			}
+			if result.RowsAffected != 1 {
+				return fmt.Errorf("文章已变更: %s", change.ID)
+			}
 		}
-		updated++
+		return nil
+	})
+	if err != nil {
+		return err
 	}
 
-	fmt.Printf("已生成 %d 个 WebP 文件，更新 %d 篇文章。\n", written, updated)
+	fmt.Printf("已生成 %d 个 WebP 文件，更新 %d 篇文章。\n", written, len(changes))
 	return nil
 }
 
@@ -436,8 +479,8 @@ func (m *migrator) saveBackup(dir string, changes []*articleChange) (string, err
 	if err != nil {
 		return "", err
 	}
-	path := filepath.Join(dir, "images-migration-"+time.Now().Format("20060102-150405")+".json")
-	if err := os.WriteFile(path, data, 0o644); err != nil {
+	path := filepath.Join(dir, "images-migration-"+time.Now().Format("20060102-150405.000000000")+".json")
+	if err := os.WriteFile(path, data, 0o600); err != nil {
 		return "", err
 	}
 	abs, err := filepath.Abs(path)
