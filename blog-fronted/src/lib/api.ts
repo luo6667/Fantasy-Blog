@@ -183,7 +183,7 @@ const projectAdmin = '/admin/open-source'
 export const openSourceApi = {
   home: () => request<ProjectPage>('/open-source?view=home', { signal: AbortSignal.timeout(800) }),
   list: (page: number, status: string, signal: AbortSignal) =>
-    request<ProjectPage>(`/open-source?page=${String(page)}&status=${encodeURIComponent(status)}`, { signal }),
+    request<ProjectPage & { total: number; pageSize: number }>(`/open-source?page=${String(page)}&status=${encodeURIComponent(status)}`, { signal }),
   admin: () => request<ManagedProject[]>(projectAdmin),
   save: (items: ProjectConfig[]) =>
     request<ManagedProject[]>(projectAdmin, { method: 'PUT', body: JSON.stringify({ items }) }),

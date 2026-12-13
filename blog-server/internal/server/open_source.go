@@ -169,7 +169,9 @@ func (a *App) publicProjects(c *gin.Context) error {
 	}
 	db := a.DB.WithContext(c.Request.Context()).Model(&openSource{}).Where("visible = ? AND verified = ?", true, true)
 	home := c.Query("view") == "home"
-	size := 12
+	size := 6
+	order := "position,id"
+	var total int64
 	hasMore := false
 	q := db.Session(&gorm.Session{})
 	if home {
@@ -186,8 +188,15 @@ func (a *App) publicProjects(c *gin.Context) error {
 		}
 		q = q.Where("status = ?", s)
 	}
+	if !home {
+		// 先对全部公开项目排序，再分页。首页继续沿用管理员的精选顺序。
+		order = "CASE status WHEN 'merged' THEN 0 WHEN 'open' THEN 1 ELSE 2 END, stars DESC, position, id"
+		if err := q.Session(&gorm.Session{}).Count(&total).Error; err != nil {
+			return err
+		}
+	}
 	var rows []openSource
-	if err := q.Select("repo,pr,intro,stars,language,status").Order("position,id").Offset((page - 1) * size).Limit(size + 1).Find(&rows).Error; err != nil {
+	if err := q.Select("repo,pr,intro,stars,language,status").Order(order).Offset((page - 1) * size).Limit(size + 1).Find(&rows).Error; err != nil {
 		return err
 	}
 	if len(rows) > size {
@@ -199,6 +208,11 @@ func (a *App) publicProjects(c *gin.Context) error {
 		items = append(items, gin.H{"repo": p.Repo, "pr": p.PR, "intro": p.Intro, "stars": p.Stars, "language": p.Language, "status": p.Status})
 	}
 	c.Header("Cache-Control", "no-store")
-	httpx.Success(c, gin.H{"items": items, "more": hasMore})
+	result := gin.H{"items": items, "more": hasMore}
+	if !home {
+		result["total"] = total
+		result["pageSize"] = size
+	}
+	httpx.Success(c, result)
 	return nil
 }

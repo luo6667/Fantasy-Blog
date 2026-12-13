@@ -162,6 +162,49 @@ func (c *client) login() string {
 	return data.Token
 }
 
+func TestPublicProjectOrder(t *testing.T) {
+	db := resetTestDB(t, testConfig(t))
+	c := newClient(t, db)
+	defer c.srv.Close()
+
+	var rows []openSource
+	for i, status := range []string{"open", "closed", "merged", "open", "open", "open", "open", "merged", "merged", "merged"} {
+		rows = append(rows, openSource{
+			Repo: fmt.Sprintf("owner/%d", i), Position: i, Status: status,
+			Stars: int64(i), Featured: i == 0 || i == 7, Visible: i != 8, Verified: i != 9,
+		})
+	}
+	if err := db.Create(&rows).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		query string
+		want  string
+		total int
+	}{
+		{"", "owner/7,owner/2,owner/6,owner/5,owner/4,owner/3", 8},
+		{"?page=2", "owner/0,owner/1", 8},
+		{"?status=open", "owner/6,owner/5,owner/4,owner/3,owner/0", 5},
+		{"?view=home", "owner/0,owner/7", 0},
+	} {
+		status, env := c.do(http.MethodGet, "/api/open-source"+tc.query, "", nil)
+		var result struct {
+			Items []struct{ Repo string }
+			Total int
+		}
+		if status != http.StatusOK || json.Unmarshal(env.Data, &result) != nil {
+			t.Fatalf("%s: %d %s", tc.query, status, env.Data)
+		}
+		var got []string
+		for _, item := range result.Items {
+			got = append(got, item.Repo)
+		}
+		if strings.Join(got, ",") != tc.want || result.Total != tc.total {
+			t.Errorf("%s: got %v, total %d", tc.query, got, result.Total)
+		}
+	}
+}
+
 func TestHealth(t *testing.T) {
 	db := resetTestDB(t, testConfig(t))
 	c := newClient(t, db)

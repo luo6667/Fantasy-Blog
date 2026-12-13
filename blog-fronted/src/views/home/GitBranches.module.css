@@ -10,6 +10,32 @@
   stroke-dasharray: 1 101;
 }
 
+[data-layout='grid'] .diagram {
+  width: 32%;
+  max-width: 136px;
+  min-width: 0;
+  margin: 0;
+  color: var(--color-accent);
+}
+
+[data-layout='grid'] .diagram path:not(.trace) {
+  stroke: currentColor;
+  stroke-width: 3;
+  opacity: 0.42;
+}
+
+[data-layout='grid'] .diagram g circle {
+  stroke: currentColor;
+  fill: var(--color-surface);
+  stroke-width: 3;
+}
+
+@media (max-width: 480px) {
+  [data-layout='grid'] .diagram {
+    display: none;
+  }
+}
+
 [data-layout='pair'] > .diagram {
   color: var(--color-accent);
   transform: scaleY(-1);

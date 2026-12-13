@@ -27,7 +27,7 @@ export default function ProjectCard({
   onRead,
 }: {
   project: OpenProject
-  variant?: 'lead' | 'wide' | 'pair' | 'row' | 'dialog'
+  variant?: 'lead' | 'wide' | 'pair' | 'row' | 'dialog' | 'grid'
   onRead?: (project: OpenProject) => void
 }) {
   const { repo, language, intro, stars, status, pr } = project
@@ -35,9 +35,11 @@ export default function ProjectCard({
   const href = 'https://github.com/' + repo
   const desc = useRef<HTMLParagraphElement>(null)
   const [clipped, setClipped] = useState(false)
+  const [expanded, setExpanded] = useState(false)
+  const grid = variant === 'grid'
   useEffect(() => {
     const el = desc.current
-    if (!el || !onRead) return
+    if (!el || (!onRead && !grid) || expanded) return
     const observer = new ResizeObserver(() => {
       setClipped(el.scrollHeight > el.clientHeight + 1)
     })
@@ -45,14 +47,14 @@ export default function ProjectCard({
     return () => {
       observer.disconnect()
     }
-  }, [onRead, intro])
+  }, [onRead, intro, grid, expanded])
 
   const lead = variant === 'lead' || variant === 'wide'
   const illustrated = lead || variant === 'pair'
   const row = variant === 'row'
   const title = (
     <h3
-      className={`min-w-0 font-bold leading-tight tracking-tight [overflow-wrap:anywhere] ${illustrated ? 'text-[2rem]' : row ? 'text-xl' : 'mt-2 text-[1.55rem]'}`}
+      className={`min-w-0 font-bold leading-tight tracking-tight [overflow-wrap:anywhere] ${illustrated ? 'text-[2rem]' : row || grid ? 'text-xl' : 'mt-2 text-[1.55rem]'}`}
     >
       {row && (
         <span className="text-sm font-normal tracking-normal text-text-muted">{owner} / </span>
@@ -60,20 +62,38 @@ export default function ProjectCard({
       {name}
     </h3>
   )
-  const layout = lead
-    ? 'relative overflow-hidden rounded-md bg-[#153faa] p-6 text-white'
-    : variant === 'pair'
-      ? 'overflow-hidden rounded-md bg-surface p-6 ring-1 ring-inset ring-[var(--color-border)]'
-      : row
-        ? 'flex-1 justify-center py-3'
-        : 'rounded-md border border-[var(--color-border)] bg-surface p-5 md:p-6'
+  const layout = grid
+    ? 'overflow-hidden rounded-lg border border-[var(--color-border)] bg-surface px-4 pb-1 transition-colors hover:border-accent/50'
+    : lead
+      ? 'relative overflow-hidden rounded-md bg-[#153faa] p-6 text-white'
+      : variant === 'pair'
+        ? 'overflow-hidden rounded-md bg-surface p-6 ring-1 ring-inset ring-[var(--color-border)]'
+        : row
+          ? 'flex-1 justify-center py-3'
+          : 'rounded-md border border-[var(--color-border)] bg-surface p-5 md:p-6'
   return (
     <article
       data-layout={variant}
       className={`flex min-w-0 flex-col ${layout} ${variant === 'wide' ? 'md:pr-[48%] md:gap-1' : ''}`}
     >
-      <div className="flex items-center justify-between gap-3 text-sm">
-        {row ? (
+      <div
+        className={
+          grid
+            ? '-mx-4 flex items-center justify-between gap-3 bg-accent/[.065] px-4 py-2 text-sm'
+            : 'flex items-center justify-between gap-3 text-sm'
+        }
+      >
+        {grid ? (
+          <>
+            <div className="min-w-0">
+              <span className="block text-xs text-text-muted [overflow-wrap:anywhere]">
+                {owner}
+              </span>
+              {title}
+            </div>
+            <GitBranches />
+          </>
+        ) : row ? (
           title
         ) : (
           <span className={`[overflow-wrap:anywhere] ${lead ? 'font-medium' : 'text-text-muted'}`}>
@@ -92,13 +112,24 @@ export default function ProjectCard({
         </span>
       </div>
       {illustrated && <GitBranches />}
-      {!row && title}
+      {!row && !grid && title}
       <p
         ref={desc}
-        className={`mt-1.5 leading-relaxed [overflow-wrap:anywhere] ${lead ? 'text-[.86rem] text-white/95' : 'text-sm text-text-secondary'} ${onRead ? 'line-clamp-3' : ''}`}
+        className={`mt-1.5 [overflow-wrap:anywhere] ${grid ? 'text-[.8rem] leading-snug text-text-secondary' : 'leading-relaxed'} ${lead ? 'text-[.86rem] text-white/95' : !grid ? 'text-sm text-text-secondary' : ''} ${onRead ? 'line-clamp-3' : grid && !expanded ? 'line-clamp-2' : ''}`}
       >
         {intro}
       </p>
+      {grid && clipped && (
+        <button
+          className="cursor-pointer self-start text-xs text-accent hover:underline"
+          aria-expanded={expanded}
+          onClick={() => {
+            setExpanded(!expanded)
+          }}
+        >
+          {expanded ? '收起' : '展开简介'}
+        </button>
+      )}
       {onRead && clipped && (
         <button
           className={`mt-1 cursor-pointer self-start text-sm underline ${lead ? 'text-white' : 'text-accent'}`}
@@ -110,9 +141,9 @@ export default function ProjectCard({
           查看完整简介
         </button>
       )}
-      {!row && <div className="mt-auto pt-4" />}
+      {!row && <div className={grid ? 'mt-auto pt-2' : 'mt-auto pt-4'} />}
       <div
-        className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[.78rem] font-medium ${row ? 'pt-2' : 'border-t pt-3'} ${lead ? 'border-white/30' : 'border-[var(--color-border)]'}`}
+        className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[.78rem] font-medium ${row ? 'pt-2' : grid ? 'border-t pt-0.5' : 'border-t pt-3'} ${lead ? 'border-white/30' : 'border-[var(--color-border)]'}`}
       >
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {language && (

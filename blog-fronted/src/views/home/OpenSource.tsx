@@ -31,19 +31,19 @@ function ProjectDialog({ project, close }: { project: OpenProject | null; close:
       onClick={(e) => {
         if (e.target === e.currentTarget) close()
       }}
-      className="fixed inset-0 m-auto w-[96vw] max-w-[760px] overflow-hidden border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)] backdrop:bg-black/45"
+      className={`fixed inset-0 m-auto w-[96vw] overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)] shadow-2xl backdrop:bg-black/45 ${project ? 'max-w-[760px]' : 'max-w-[1040px]'}`}
     >
-      <div className="flex max-h-[92dvh] flex-col sm:max-h-[80dvh]">
-        <div className="flex items-center justify-between border-b border-[var(--color-border)] px-5 py-4">
+      <div className="flex max-h-[92dvh] flex-col sm:max-h-[85dvh]">
+        <div className="flex shrink-0 items-center justify-between px-4 pt-3 sm:px-6">
           <h2 id="project-title" className="text-xl font-bold">
             {project ? '项目简介' : '全部贡献'}
           </h2>
-          <button className="cursor-pointer px-3 py-2 text-sm text-accent" onClick={close}>
-            关闭 ×
+          <button aria-label="关闭" className="size-9 cursor-pointer rounded-md text-2xl text-text-secondary hover:bg-bg-alt hover:text-accent focus-visible:outline-accent" onClick={close}>
+            ×
           </button>
         </div>
         {project ? (
-          <div className="overflow-auto p-4">
+          <div className="scrollbar-slim overflow-auto p-4">
             <ProjectCard project={project} />
           </div>
         ) : (

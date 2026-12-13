@@ -8,6 +8,14 @@ import { editorBtnAdd, editorBtnDanger, editorBtnGhost } from './useContentEdito
 
 const key = ['admin', 'open-source'] as const
 const statusLabels = { merged: 'Merged', open: 'Open', closed: 'Closed' }
+const statusRank = { merged: 0, open: 1, closed: 2, '': 3 }
+
+function compareProjects(a: ManagedProject, b: ManagedProject) {
+  if (a.featured !== b.featured) return a.featured ? -1 : 1
+  if (a.featured) return 0
+  if (a.visible !== b.visible) return a.visible ? -1 : 1
+  return statusRank[a.status] - statusRank[b.status] || b.stars - a.stars
+}
 
 export default function OpenSourceEditor() {
   const client = useQueryClient()
@@ -27,7 +35,7 @@ export default function OpenSourceEditor() {
       setDraft(null)
     },
   })
-  const rows = draft ?? query.data ?? []
+  const rows = [...(draft ?? query.data ?? [])].sort(compareProjects)
   const count = rows.filter((row) => row.featured).length
   function edit(list: ManagedProject[]) {
     change.reset()
@@ -35,7 +43,6 @@ export default function OpenSourceEditor() {
   }
   function add() {
     edit([
-      ...rows,
       {
         id: next.current--,
         link: '',
@@ -49,6 +56,7 @@ export default function OpenSourceEditor() {
         pending: false,
         problem: '',
       },
+      ...rows,
     ])
   }
   function move(index: number, delta: number) {
@@ -61,7 +69,9 @@ export default function OpenSourceEditor() {
     <section className="rounded-lg border border-[var(--color-border)] bg-surface p-5">
       <h2 className="text-xl font-bold">开源贡献</h2>
       <p className="my-3 text-sm text-text-muted">
-        首页精选 {count}/4 · 排在最前的有效精选项目显示为蓝色主卡。每个仓库填写一个本人提交的公开 PR，校验通过后展示，每 24 小时同步。
+        首页精选 {count}/4 ·
+        新勾选的项目置顶，可手动调整精选顺序。首个有效精选为蓝色主卡，其余项目按 PR 状态和 Star
+        数排序。每个仓库填写一个本人提交的公开 PR，校验通过后展示，每 24 小时同步。
       </p>
       {query.isPending && <p role="status">正在读取项目…</p>}
       {query.isError && (
@@ -72,8 +82,14 @@ export default function OpenSourceEditor() {
       {query.data && (
         <fieldset disabled={change.isPending} className="min-w-0">
           {rows.map((row, i) => {
-            const update = (patch: Partial<ProjectConfig>) =>
-              { edit(rows.map((item) => (item === row ? { ...item, ...patch } : item))); }
+            const update = (patch: Partial<ProjectConfig>) => {
+              const updated = { ...row, ...patch }
+              if (patch.featured && !row.featured) {
+                edit([updated, ...rows.filter((item) => item !== row)])
+              } else {
+                edit(rows.map((item) => (item === row ? updated : item)))
+              }
+            }
             return (
               <details
                 key={row.id}
@@ -98,25 +114,29 @@ export default function OpenSourceEditor() {
                     label="GitHub PR 链接"
                     value={row.link}
                     placeholder="https://github.com/owner/repo/pull/123"
-                    onChange={(link) => { update({ link }); }}
+                    onChange={(link) => {
+                      update({ link })
+                    }}
                   />
                   <Field
                     label="项目中文简介（最多 240 字）"
                     textarea
                     value={row.intro}
-                    onChange={(intro) => { update({ intro }); }}
+                    onChange={(intro) => {
+                      update({ intro })
+                    }}
                   />
                   <div className="flex flex-wrap items-center gap-4 text-sm">
                     <label>
                       <input
                         type="checkbox"
                         checked={row.visible}
-                        onChange={(e) =>
-                          { update({
+                        onChange={(e) => {
+                          update({
                             visible: e.target.checked,
                             featured: e.target.checked && row.featured,
-                          }); }
-                        }
+                          })
+                        }}
                       />{' '}
                       公开展示
                     </label>
@@ -125,20 +145,34 @@ export default function OpenSourceEditor() {
                         type="checkbox"
                         checked={row.featured}
                         disabled={!row.visible || (!row.featured && count >= 4)}
-                        onChange={(e) => { update({ featured: e.target.checked }); }}
+                        onChange={(e) => {
+                          update({ featured: e.target.checked })
+                        }}
                       />{' '}
                       首页精选
                     </label>
-                    <button className={editorBtnGhost} disabled={!i} onClick={() => { move(i, -1); }}>
-                      上移
-                    </button>
-                    <button
-                      className={editorBtnGhost}
-                      disabled={i === rows.length - 1}
-                      onClick={() => { move(i, 1); }}
-                    >
-                      下移
-                    </button>
+                    {row.featured && (
+                      <>
+                        <button
+                          className={editorBtnGhost}
+                          disabled={!i}
+                          onClick={() => {
+                            move(i, -1)
+                          }}
+                        >
+                          上移
+                        </button>
+                        <button
+                          className={editorBtnGhost}
+                          disabled={i === count - 1}
+                          onClick={() => {
+                            move(i, 1)
+                          }}
+                        >
+                          下移
+                        </button>
+                      </>
+                    )}
                     <button
                       className={editorBtnDanger}
                       onClick={() => {
@@ -154,7 +188,9 @@ export default function OpenSourceEditor() {
                       <button
                         disabled={!!draft || row.pending}
                         className={editorBtnGhost}
-                        onClick={() => { change.mutate(row.id); }}
+                        onClick={() => {
+                          change.mutate(row.id)
+                        }}
                       >
                         立即同步
                       </button>
@@ -174,7 +210,9 @@ export default function OpenSourceEditor() {
             <button
               className={editorBtnGhost}
               disabled={!!draft || !rows.length}
-              onClick={() => { change.mutate(0); }}
+              onClick={() => {
+                change.mutate(0)
+              }}
             >
               同步全部
             </button>
@@ -192,16 +230,16 @@ export default function OpenSourceEditor() {
             <button
               disabled={!draft}
               className="cursor-pointer rounded-md bg-accent px-4 py-2 text-sm text-[var(--color-on-accent)] disabled:opacity-50"
-              onClick={() =>
-                { change.mutate(
+              onClick={() => {
+                change.mutate(
                   rows.map(({ link, intro, visible, featured }) => ({
                     link,
                     intro,
                     visible,
                     featured,
                   })),
-                ); }
-              }
+                )
+              }}
             >
               保存开源贡献
             </button>
