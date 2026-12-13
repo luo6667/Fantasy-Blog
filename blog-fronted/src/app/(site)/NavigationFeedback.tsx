@@ -30,10 +30,16 @@ function scheduleFeedback(update: (phase: Phase) => void) {
   }
 }
 
-function Terminal({ phase }: { phase: 'loading' | 'slow' | 'done' }) {
+function Terminal({
+  phase,
+  fullscreen = false,
+}: {
+  phase: 'loading' | 'slow' | 'done'
+  fullscreen?: boolean
+}) {
   const slow = phase === 'slow'
   return (
-    <div className={styles.screen} data-done={phase === 'done'} role="status">
+    <div className={styles.screen} data-fullscreen={fullscreen} data-done={phase === 'done'} role="status">
       <span className="sr-only">
         {slow ? '加载时间较长，请稍候…' : phase === 'done' ? '加载完成' : '正在加载页面'}
       </span>
@@ -88,7 +94,7 @@ export default function NavigationFeedback({
   onTarget,
 }: {
   children: ReactNode
-  onTarget: (url: string) => void
+  onTarget?: (url: string) => void
 }) {
   const pathname = usePathname()
   const router = useRouter()
@@ -100,8 +106,10 @@ export default function NavigationFeedback({
     let cancel: (() => void) | undefined
     let highlight: number
     let finish: number
+    let timeout: number
     function clear() {
       cancel?.()
+      window.clearTimeout(timeout)
       window.clearTimeout(highlight)
       window.clearTimeout(finish)
     }
@@ -110,7 +118,7 @@ export default function NavigationFeedback({
     if (target.current) {
       target.current = ''
       finish = window.setTimeout(() => {
-        onTarget('')
+        onTarget?.('')
         // 服务端错误边界也会提交目标地址，失败时不播报“加载完成”。
         if (content.current?.querySelector('[data-navigation-error]')) {
           setPhase(null)
@@ -129,7 +137,7 @@ export default function NavigationFeedback({
       target.current = ''
       // 跳出路由自身的 React transition，等待期间也能立即更新高亮。
       highlight = window.setTimeout(() => {
-        onTarget(target.current ? url.pathname : '')
+        onTarget?.(target.current ? url.pathname : '')
         setPhase(null)
       }, 0)
       if (!isPublicTarget(url, pathname)) {
@@ -137,6 +145,13 @@ export default function NavigationFeedback({
       }
       target.current = url.pathname + url.search + url.hash
       cancel = scheduleFeedback(setPhase)
+      if (pathname === '/') timeout = window.setTimeout(failPending, 15000)
+    }
+
+    function failPending() {
+      if (!target.current) return
+      clear()
+      setPhase('offline')
     }
 
     // 已离线时阻止框架回退为整页网络错误，保留原始链接以便重试。
@@ -163,16 +178,18 @@ export default function NavigationFeedback({
       event.preventDefault()
       clear()
       target.current = link.pathname + link.search + link.hash
-      onTarget(link.pathname)
+      onTarget?.(link.pathname)
       setPhase('offline')
     }
 
     window.addEventListener('fantasy:navigate', start)
     document.addEventListener('click', offline, true)
+    if (pathname === '/') window.addEventListener('offline', failPending)
     return () => {
       clear()
       window.removeEventListener('fantasy:navigate', start)
       document.removeEventListener('click', offline, true)
+      window.removeEventListener('offline', failPending)
     }
   }, [pathname, onTarget])
 
@@ -182,9 +199,11 @@ export default function NavigationFeedback({
       <div ref={content} inert={busy || phase === 'offline'} aria-busy={busy}>
         {children}
       </div>
-      {(phase === 'loading' || phase === 'slow' || phase === 'done') && <Terminal phase={phase} />}
+      {(phase === 'loading' || phase === 'slow' || phase === 'done') && (
+        <Terminal phase={phase} fullscreen={pathname === '/'} />
+      )}
       {phase === 'offline' && (
-        <div className={styles.screen}>
+        <div className={styles.screen} data-fullscreen={pathname === '/'}>
           <RetryMessage
             retry={() => {
               if (navigator.onLine) router.push(target.current)
