@@ -6,6 +6,7 @@ import ArticleManager from './ArticleManager'
 import CommentManager from './CommentManager'
 import HomeFeaturedArticles from './HomeFeaturedArticles'
 import TagManager from './TagManager'
+import VisitorOverview from './VisitorOverview'
 
 /**
  * 文章管理页（/admin/articles）
@@ -29,6 +30,7 @@ export default function AdminArticles() {
         </p>
       </div>
 
+      <VisitorOverview />
       <div className="mb-10 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="rounded-lg border border-[var(--color-border-light)] bg-surface px-4 py-3">
           <p className="text-xs text-text-muted">文章总数</p>
