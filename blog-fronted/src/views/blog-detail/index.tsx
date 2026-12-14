@@ -125,7 +125,7 @@ export default function BlogDetail({
                 <ArticleTOC headings={article.toc ?? []} variant="mobile" />
                 <div className="relative">
                   <MdxContent html={article.contentHtml} />
-                  <ArticleInteraction articleID={article.id} isAdmin={isAdmin} />
+                  <ArticleInteraction key={article.id} articleID={article.id} isAdmin={isAdmin} />
                   <div className="hidden min-[1400px]:block">
                     <ArticleTOC headings={article.toc ?? []} variant="desktop" />
                   </div>

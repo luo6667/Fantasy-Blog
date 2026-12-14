@@ -30,7 +30,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
 
   // 路由切换时滚动到顶部（替代原 ScrollToTop 组件）
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (window.location.hash !== '#comments') window.scrollTo(0, 0);
   }, [pathname]);
 
   useEffect(() => {

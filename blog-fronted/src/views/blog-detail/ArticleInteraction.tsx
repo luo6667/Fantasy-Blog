@@ -1,6 +1,6 @@
 'use client'
 
-import { type SyntheticEvent, useState } from 'react'
+import { type SyntheticEvent, useEffect, useRef, useState } from 'react'
 
 import { SafeImg } from '@/components/common'
 import {
@@ -36,6 +36,10 @@ export default function ArticleInteraction({
 }) {
   const [reactionRow, animate] = useVisibleMotion<HTMLDivElement>()
   const [content, setContent] = useState('')
+  const [loginFailed, setLoginFailed] = useState(false)
+  const [storageError, setStorageError] = useState(false)
+  const comments = useRef<HTMLDivElement>(null)
+  const draftKey = `comment-draft:${articleID}`
   const commenterQuery = useGitHubCommenterQuery()
   const commentsQuery = useArticleCommentsQuery(articleID)
   const reactionsQuery = useArticleReactionsQuery(articleID)
@@ -46,7 +50,37 @@ export default function ArticleInteraction({
   const commenter = commenterQuery.data
   const reactions = reactionsQuery.data
 
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const url = new URL(window.location.href)
+      if (url.searchParams.get('commentLogin') === 'failed') {
+        setLoginFailed(true)
+        url.searchParams.delete('commentLogin')
+        window.history.replaceState(window.history.state, '', url)
+      }
+      try {
+        const draft = sessionStorage.getItem(draftKey)
+        if (draft) setContent(draft.slice(0, 1000))
+      } catch {
+        // 禁用存储时仍允许输入评论。
+      }
+      if (url.hash === '#comments') comments.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    })
+    return () => { cancelAnimationFrame(frame) }
+  }, [draftKey])
+
+  function saveDraft(value: string) {
+    try {
+      if (value) sessionStorage.setItem(draftKey, value)
+      else sessionStorage.removeItem(draftKey)
+      setStorageError(false)
+    } catch {
+      setStorageError(Boolean(value))
+    }
+  }
+
   function startLogin() {
+    saveDraft(content)
     githubCommentAuthApi.start(`/blog/${articleID}`)
   }
 
@@ -72,6 +106,7 @@ export default function ArticleInteraction({
     if (!content.trim()) return
     try {
       await createComment.mutateAsync(content.trim())
+      saveDraft('')
       setContent('')
     } catch {
       // mutation error is rendered by the form
@@ -129,7 +164,7 @@ export default function ArticleInteraction({
         </div>
       </div>
 
-      <div className="pt-8">
+      <div id="comments" ref={comments} className="scroll-mt-20 pt-8">
         <div className="flex items-baseline justify-between gap-4">
           <h2 className="text-xl font-bold tracking-[-0.02em]">评论</h2>
           <span className="text-sm text-text-muted">{commentsQuery.data?.length ?? 0} 条</span>
@@ -141,6 +176,11 @@ export default function ArticleInteraction({
           }}
           className="mt-5 rounded-md border border-[var(--color-border-light)] bg-surface p-4"
         >
+          {!commenter && loginFailed && (
+            <p role="alert" className="mb-3 text-sm text-red-500">
+              GitHub 登录未完成，请稍后重新登录。{content && !storageError && '评论草稿已保留。'}
+            </p>
+          )}
           {commenter ? (
             <p className="mb-3 flex items-center gap-2 text-sm text-text-muted">
               {commenter.avatarUrl && (
@@ -159,7 +199,7 @@ export default function ArticleInteraction({
             </p>
           ) : (
             <p className="mb-3 text-sm text-text-muted">
-              使用 GitHub 登录后即可参与讨论，本站不会读取你的仓库或邮箱。
+              可以先写评论，登录 GitHub 后确认发布。本站不会读取你的仓库或邮箱。
             </p>
           )}
           <label className="sr-only" htmlFor="article-comment">
@@ -170,13 +210,19 @@ export default function ArticleInteraction({
             value={content}
             onChange={(event) => {
               setContent(event.target.value)
+              saveDraft(event.target.value)
             }}
             maxLength={1000}
             rows={4}
             placeholder="写下你的想法…"
-            disabled={!commenter || createComment.isPending}
+            disabled={createComment.isPending}
             className="w-full resize-y rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2 text-sm leading-6 outline-none transition-colors placeholder:text-text-muted focus:border-accent disabled:cursor-not-allowed disabled:opacity-60"
           />
+          {storageError && (
+            <p role="alert" className="mt-2 text-sm text-red-500">
+              浏览器无法保存草稿，请在登录前复制评论内容。
+            </p>
+          )}
           <div className="mt-3 flex items-center justify-between gap-3">
             <span className="text-xs text-text-muted">{content.length}/1000</span>
             {commenter ? (
@@ -193,7 +239,7 @@ export default function ArticleInteraction({
                 onClick={startLogin}
                 className="cursor-pointer rounded-md border border-[var(--color-border)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors hover:border-accent hover:text-accent"
               >
-                使用 GitHub 登录后评论
+                {loginFailed ? '重新登录 GitHub' : '使用 GitHub 登录后评论'}
               </button>
             )}
           </div>
