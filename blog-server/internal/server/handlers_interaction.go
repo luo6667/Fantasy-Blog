@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 
@@ -153,14 +154,14 @@ func (a *App) githubLogout(c *gin.Context) error {
 }
 
 func (a *App) githubStart(c *gin.Context) error {
+	returnTo := safeReturnTo(c.Query("returnTo"))
 	if !a.Cfg.GitHubOAuthEnabled() {
-		return httpx.NewError(http.StatusServiceUnavailable, "GitHub 评论登录尚未配置")
+		return loginFailed(c, returnTo)
 	}
 	state, err := randomState()
 	if err != nil {
-		return err
+		return loginFailed(c, returnTo)
 	}
-	returnTo := safeReturnTo(c.Query("returnTo"))
 	secure := a.Cfg.NodeEnv == "production"
 	c.SetSameSite(http.SameSiteLaxMode)
 	c.SetCookie(githubOAuthStateCookie, state, 600, "/", "", secure, true)
@@ -176,36 +177,42 @@ func (a *App) githubStart(c *gin.Context) error {
 	return nil
 }
 
+func loginFailed(c *gin.Context, returnTo string) error {
+	c.Redirect(http.StatusFound, returnTo+"?commentLogin=failed#comments")
+	return nil
+}
+
 func (a *App) githubCallback(c *gin.Context) error {
 	returnTo := safeReturnTo(cookieValue(c, githubOAuthReturnToCookie))
+	c.Header("Cache-Control", "no-store")
+	c.Header("Referrer-Policy", "no-referrer")
 	clearOAuthCookies(c, a.Cfg.NodeEnv == "production")
 	if c.Query("error") != "" {
-		c.Redirect(http.StatusFound, returnTo)
-		return nil
+		return loginFailed(c, returnTo)
 	}
 	stateCookie := cookieValue(c, githubOAuthStateCookie)
 	state := c.Query("state")
 	if stateCookie == "" || state == "" || subtle.ConstantTimeCompare([]byte(stateCookie), []byte(state)) != 1 {
-		return httpx.Unauthorized("GitHub 登录校验失败，请重新尝试")
+		return loginFailed(c, returnTo)
 	}
 	code := c.Query("code")
 	if code == "" {
-		return httpx.BadRequest("GitHub 未返回授权码")
+		return loginFailed(c, returnTo)
 	}
 	profile, err := a.fetchGitHubProfile(c.Request.Context(), code)
 	if err != nil {
-		return err
+		return loginFailed(c, returnTo)
 	}
 	commenter, err := service.UpsertGitHubCommenter(a.DB, profile.ID, profile.Login, profile.Name, profile.AvatarURL, profile.ProfileURL)
 	if err != nil {
-		return err
+		return loginFailed(c, returnTo)
 	}
 	token, err := a.CommentAuth.Manager.Sign(commenter.ID, commenter.Login, "commenter")
 	if err != nil {
-		return err
+		return loginFailed(c, returnTo)
 	}
 	middleware.SetCommentSession(c, token, a.Cfg.CommentSessionExpires, a.Cfg.NodeEnv == "production")
-	c.Redirect(http.StatusFound, returnTo)
+	c.Redirect(http.StatusFound, returnTo+"#comments")
 	return nil
 }
 
@@ -218,6 +225,9 @@ type githubProfile struct {
 }
 
 func (a *App) fetchGitHubProfile(ctx context.Context, code string) (*githubProfile, error) {
+	// 为 Next.js 的 30 秒代理超时留出回跳时间。
+	ctx, cancel := context.WithTimeout(ctx, 27*time.Second)
+	defer cancel()
 	form := url.Values{
 		"client_id":     {a.Cfg.GitHubOAuthClientID},
 		"client_secret": {a.Cfg.GitHubOAuthClientSecret},
@@ -230,7 +240,8 @@ func (a *App) fetchGitHubProfile(ctx context.Context, code string) (*githubProfi
 	}
 	request.Header.Set("Accept", "application/json")
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	client := a.githubClient(10 * time.Second)
+	// 授权码只兑换一次，禁止自动跟随重定向重放请求。
+	client := a.githubClient(20 * time.Second)
 	response, err := client.Do(request)
 	if err != nil {
 		return nil, httpx.NewError(http.StatusBadGateway, "GitHub 登录服务暂时不可用")
@@ -251,7 +262,7 @@ func (a *App) fetchGitHubProfile(ctx context.Context, code string) (*githubProfi
 	}
 	profileRequest.Header.Set("Accept", "application/vnd.github+json")
 	profileRequest.Header.Set("Authorization", "Bearer "+tokenPayload.AccessToken)
-	profileResponse, err := client.Do(profileRequest)
+	profileResponse, err := getGitHubUser(client, profileRequest)
 	if err != nil {
 		return nil, httpx.NewError(http.StatusBadGateway, "GitHub 用户信息暂时不可用")
 	}
@@ -274,6 +285,30 @@ func (a *App) fetchGitHubProfile(ctx context.Context, code string) (*githubProfi
 	return &githubProfile{ID: raw.ID.String(), Login: raw.Login, Name: raw.Name, AvatarURL: raw.AvatarURL, ProfileURL: raw.ProfileURL}, nil
 }
 
+// 只重试幂等的用户信息读取。限流、授权错误和明确要求等待的响应交给用户稍后重试。
+func getGitHubUser(client *http.Client, req *http.Request) (*http.Response, error) {
+	for _, delay := range []time.Duration{500 * time.Millisecond, 1500 * time.Millisecond} {
+		resp, err := client.Do(req)
+		if err == nil {
+			switch resp.StatusCode {
+			case 500, 502, 503, 504:
+				if resp.Header.Get("Retry-After") != "" {
+					return resp, nil
+				}
+				resp.Body.Close()
+			default:
+				return resp, nil
+			}
+		}
+		select {
+		case <-req.Context().Done():
+			return nil, req.Context().Err()
+		case <-time.After(delay):
+		}
+	}
+	return client.Do(req)
+}
+
 func randomState() (string, error) {
 	buf := make([]byte, 32)
 	if _, err := rand.Read(buf); err != nil {
@@ -282,8 +317,10 @@ func randomState() (string, error) {
 	return base64.RawURLEncoding.EncodeToString(buf), nil
 }
 
+var articlePath = regexp.MustCompile("^/blog/[A-Za-z0-9_-]+$")
+
 func safeReturnTo(raw string) string {
-	if strings.HasPrefix(raw, "/blog/") && !strings.HasPrefix(raw, "//") && !strings.Contains(raw, "\\") {
+	if articlePath.MatchString(raw) {
 		return raw
 	}
 	return "/blog"
