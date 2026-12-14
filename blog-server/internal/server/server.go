@@ -23,10 +23,11 @@ import (
 
 // App 持有进程级依赖。
 type App struct {
-	Cfg         *config.Config
-	DB          *gorm.DB
-	Auth        *middleware.Auth
-	CommentAuth *middleware.CommenterAuth
+	Cfg             *config.Config
+	DB              *gorm.DB
+	Auth            *middleware.Auth
+	CommentAuth     *middleware.CommenterAuth
+	githubTransport http.RoundTripper
 }
 
 // New 构造 App；配置非法（如 TRUSTED_PROXIES 写错）时返回错误。
@@ -37,10 +38,11 @@ func New(cfg *config.Config, db *gorm.DB) (*App, error) {
 	manager := auth.NewManager(cfg.JWTSecret, cfg.JWTExpires)
 	service.RevalidateHook = func(paths []string) { service.Revalidate(cfg, paths) }
 	return &App{
-		Cfg:         cfg,
-		DB:          db,
-		Auth:        &middleware.Auth{Manager: manager, DB: db},
-		CommentAuth: middleware.NewCommenterAuth(cfg.CommentSessionSecret, cfg.CommentSessionExpires, db),
+		githubTransport: newGitHubTransport(cfg),
+		Cfg:             cfg,
+		DB:              db,
+		Auth:            &middleware.Auth{Manager: manager, DB: db},
+		CommentAuth:     middleware.NewCommenterAuth(cfg.CommentSessionSecret, cfg.CommentSessionExpires, db),
 	}, nil
 }
 
@@ -163,4 +165,18 @@ func (a *App) uploads(r *gin.Engine) {
 	}
 	r.GET("/uploads/*filepath", serve)
 	r.HEAD("/uploads/*filepath", serve)
+}
+
+func (a *App) githubClient(timeout time.Duration) *http.Client {
+	return &http.Client{
+		Transport: a.githubTransport, Timeout: timeout,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+}
+
+func newGitHubTransport(cfg *config.Config) *http.Transport {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	// Ignore process-wide proxy settings so an empty GitHub proxy always means direct.
+	transport.Proxy = http.ProxyURL(cfg.GitHubProxyURL)
+	return transport
 }

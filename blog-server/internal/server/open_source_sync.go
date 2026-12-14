@@ -43,7 +43,7 @@ func (g *githubReader) get(ctx context.Context, path string, out any) int {
 
 // A single worker serializes scheduled and manual refreshes. Visitor requests only read MySQL.
 func (a *App) SyncOpenSource(ctx context.Context) {
-	g := githubReader{client: &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, token: a.Cfg.GitHubToken}
+	g := githubReader{client: a.githubClient(10 * time.Second), token: a.Cfg.GitHubToken}
 	ticker := time.NewTicker(3 * time.Second)
 	defer ticker.Stop()
 	for {

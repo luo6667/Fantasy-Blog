@@ -128,7 +128,7 @@ func (a *App) fetchContributions(parent context.Context) contributionData {
 	var wg sync.WaitGroup
 	var gh, gt contributionSource
 	wg.Add(2)
-	go func() { defer wg.Done(); gh = fetchGitHub(ctx, a.Cfg.GitHubToken) }()
+	go func() { defer wg.Done(); gh = a.fetchGitHub(ctx, a.Cfg.GitHubToken) }()
 	go func() { defer wg.Done(); gt = fetchGitee(ctx) }()
 	wg.Wait()
 	return contributionData{GitHub: cachedContribution("github", gh), Gitee: cachedContribution("gitee", gt)}
@@ -169,7 +169,7 @@ func cachedContribution(kind string, fresh contributionSource) contributionSourc
 	return contributionSource{Status: "unavailable"}
 }
 
-func fetchGitHub(ctx context.Context, token string) contributionSource {
+func (a *App) fetchGitHub(ctx context.Context, token string) contributionSource {
 	if token == "" {
 		return contributionSource{Status: "unavailable"}
 	}
@@ -181,7 +181,7 @@ func fetchGitHub(ctx context.Context, token string) contributionSource {
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Content-Type", "application/json")
-	res, err := contributionClient.Do(req)
+	res, err := a.githubClient(6 * time.Second).Do(req)
 	if err != nil || res.StatusCode != 200 {
 		if res != nil {
 			res.Body.Close()

@@ -43,6 +43,7 @@ type Config struct {
 	NextRevalidateURL string
 	RevalidateSecret  string
 	GitHubToken       string
+	GitHubProxyURL    *url.URL
 	BaiduPushToken    string
 	IndexNowKey       string
 
@@ -78,6 +79,22 @@ func Load() (*Config, error) {
 		TrustedProxies:          splitOrigins(envString("TRUSTED_PROXIES", "127.0.0.1,::1")),
 	}
 
+	if raw := strings.TrimSpace(os.Getenv("GITHUB_PROXY_URL")); raw != "" {
+		u, err := url.Parse(raw)
+		invalid := fmt.Errorf("GITHUB_PROXY_URL must be an HTTP, HTTPS, SOCKS5 or SOCKS5H proxy URL with a host and port")
+		if err != nil || u.Hostname() == "" || strings.ContainsAny(raw, "?#") || (u.Path != "" && u.Path != "/") {
+			return nil, invalid
+		}
+		switch u.Scheme {
+		case "http", "https", "socks5", "socks5h":
+		default:
+			return nil, invalid
+		}
+		if port, err := strconv.ParseUint(u.Port(), 10, 16); err != nil || port == 0 {
+			return nil, invalid
+		}
+		c.GitHubProxyURL = u
+	}
 	if c.IndexNowKey != "" && !regexp.MustCompile("^[A-Za-z0-9-]{8,128}$").MatchString(c.IndexNowKey) {
 		return nil, fmt.Errorf("INDEXNOW_KEY must contain 8-128 letters, numbers or dashes")
 	}

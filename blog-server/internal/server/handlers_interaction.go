@@ -230,7 +230,7 @@ func (a *App) fetchGitHubProfile(ctx context.Context, code string) (*githubProfi
 	}
 	request.Header.Set("Accept", "application/json")
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	client := &http.Client{Timeout: 10 * time.Second}
+	client := a.githubClient(10 * time.Second)
 	response, err := client.Do(request)
 	if err != nil {
 		return nil, httpx.NewError(http.StatusBadGateway, "GitHub 登录服务暂时不可用")
