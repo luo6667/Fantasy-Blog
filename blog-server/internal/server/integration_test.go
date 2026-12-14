@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -692,5 +693,97 @@ func TestSiteContentCurrentStageOverride(t *testing.T) {
 	}
 	if len(item.Value.Stages) != 2 || item.Value.Stages[0].Current || !item.Value.Stages[1].Current {
 		t.Fatalf("current stage 未按保存值回读: %+v", item.Value.Stages)
+	}
+}
+
+func TestVisitorEndpoints(t *testing.T) {
+	db := resetTestDB(t, testConfig(t))
+	client := newClient(t, db)
+	defer client.srv.Close()
+	token := client.login()
+	const statsPath = "/api/admin/visitors/stats"
+	const heartbeat = "/api/visitors/heartbeat"
+	const id = "ef513cbc-7f78-475e-8def-48369e753cca"
+
+	get := func(days string) service.VisitorStats {
+		t.Helper()
+		status, env := client.do("GET", statsPath+days, token, nil)
+		var result service.VisitorStats
+		if status != 200 || json.Unmarshal(env.Data, &result) != nil {
+			t.Fatalf("stats: %d %+v", status, env)
+		}
+		return result
+	}
+
+	if status, _ := client.do("GET", statsPath, "", nil); status != 401 {
+		t.Fatalf("anonymous stats: %d", status)
+	}
+	if status, _ := client.do("GET", statsPath+"?days=8", token, nil); status != 400 {
+		t.Fatalf("invalid days: %d", status)
+	}
+	if status, _ := client.do("POST", heartbeat, "", map[string]string{"visitorId": "invalid"}); status != 400 {
+		t.Fatalf("bad visitor: %d", status)
+	}
+	if status, _ := client.do("POST", heartbeat, token, map[string]string{"visitorId": id}); status != 200 {
+		t.Fatalf("admin heartbeat: %d", status)
+	}
+	router := client.srv.Config.Handler
+	post := func(agent string) int {
+		req := httptest.NewRequest("POST", heartbeat, strings.NewReader(`{"visitorId":"`+id+`"}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("User-Agent", agent)
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	if post("Googlebot/2.1") != http.StatusOK {
+		t.Fatal("bot heartbeat failed")
+	}
+	empty := get("")
+	if empty.Total != 0 || empty.Today != 0 || empty.Online != 0 || len(empty.Trend) != 7 || empty.Yesterday != nil || empty.Trend[6].Count == nil || *empty.Trend[6].Count != 0 {
+		t.Fatalf("unexpected initial stats: %+v", empty)
+	}
+	var group sync.WaitGroup
+	for range 8 {
+		group.Go(func() {
+			if status := post("Mozilla/5.0"); status != 200 {
+				t.Errorf("concurrent heartbeat: %d", status)
+			}
+		})
+	}
+	group.Wait()
+	stats := get("?days=30")
+	if stats.Total != 1 || stats.Online != 1 || stats.Today != 1 || len(stats.Trend) != 30 || *stats.Trend[29].Count != 1 {
+		t.Fatalf("unexpected stats: %+v", stats)
+	}
+	for range 120 {
+		if post("Googlebot") == 429 {
+			return
+		}
+	}
+	t.Fatal("expected heartbeat rate limit")
+}
+
+func TestVisitorDayAndExpiry(t *testing.T) {
+	db := resetTestDB(t, testConfig(t))
+	// 下一次北京时间零点。用 UTC 输入，确认统计日期与运行机器的时区无关。
+	now := time.Now().In(time.FixedZone("CST", 8*3600))
+	midnight := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, now.Location()).UTC()
+	visit := func(id string, at time.Time) {
+		t.Helper()
+		if err := service.RecordVisit(db, id, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	visit("A", midnight)
+	visit("A", midnight.Add(-time.Second))
+	visit("B", midnight.Add(-time.Second))
+	stats, err := service.GetVisitorStats(db, 7, midnight.Add(89*time.Second))
+	if err != nil || stats.Online != 1 || stats.Total != 2 || stats.Today != 1 || stats.Yesterday == nil || *stats.Yesterday != 2 {
+		t.Fatalf("midnight: %+v, err %v", stats, err)
+	}
+	later, err := service.GetVisitorStats(db, 7, midnight.Add(24*time.Hour))
+	if err != nil || later.Total != 2 || later.Online != 0 || later.Today != 0 || *later.Trend[6].Count != 0 || *later.Yesterday != 1 {
+		t.Fatalf("empty day: %+v, err %v", later, err)
 	}
 }
