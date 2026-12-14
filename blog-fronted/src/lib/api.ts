@@ -11,6 +11,7 @@
 import axios, { AxiosError } from 'axios'
 
 import type { ContributionsData } from '@/lib/contributions'
+import { TOKEN_KEY } from '@/lib/tokenKey'
 import type {
   AdminArticleComment,
   ArticleComment,
@@ -40,7 +41,6 @@ const API_BASE =
     ? '/api'
     : process.env.API_FETCH_URL ??
       `${process.env.API_TARGET ?? 'http://localhost:4000'}/api`
-const TOKEN_KEY = 'blog_token'
 
 /** 业务/网络错误 */
 export class ApiError extends Error {
@@ -153,6 +153,20 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     throw new ApiError(payload.msg ?? '请求失败', payload.code, res.status)
   }
   return payload.data as T
+}
+
+export interface VisitorStats {
+  online: number
+  today: number
+  yesterday: number | null
+  total: number
+  startedAt: string
+  generatedAt: string
+  trend: { date: string; count: number | null }[]
+}
+
+export function getVisitorStats(days: 7 | 30, signal: AbortSignal) {
+  return request<VisitorStats>(`/admin/visitors/stats?days=${String(days)}`, { signal })
 }
 
 export interface OpenProject {

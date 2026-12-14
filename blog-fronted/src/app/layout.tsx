@@ -3,6 +3,7 @@ import '@/index.css';
 import type { Metadata } from 'next';
 import { Outfit } from 'next/font/google';
 
+import VisitorHeartbeat from '@/components/VisitorHeartbeat';
 import { SITE_AUTHOR, SITE_SHARE_IMAGE, SITE_URL, website } from '@/lib/seo';
 
 /**
@@ -52,7 +53,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="stylesheet" href="/font/iconfont.css" />
         <link rel="stylesheet" href="/font/iconfont2.css" />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <VisitorHeartbeat />
+      </body>
     </html>
   );
 }
