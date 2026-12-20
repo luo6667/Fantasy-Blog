@@ -16,6 +16,7 @@ var crawlerAgent = regexp.MustCompile("(?i)bot|spider|crawler|slurp|lighthouse|f
 func (a *App) visitorHeartbeat(c *gin.Context) error {
 	var body struct {
 		VisitorID string `json:"visitorId"`
+		PageView  bool   `json:"pageView"`
 	}
 	if err := httpx.DecodeJSON(c, &body); err != nil {
 		return err
@@ -24,7 +25,7 @@ func (a *App) visitorHeartbeat(c *gin.Context) error {
 		return httpx.BadRequest("访客标识无效")
 	}
 	if !crawlerAgent.MatchString(c.Request.UserAgent()) && a.Auth.OptionalAdminFrom(c) == nil {
-		if err := service.RecordVisit(a.DB.WithContext(c.Request.Context()), body.VisitorID, time.Now()); err != nil {
+		if err := service.RecordVisit(a.DB.WithContext(c.Request.Context()), body.VisitorID, time.Now(), body.PageView); err != nil {
 			return err
 		}
 	}
@@ -38,8 +39,10 @@ func (a *App) visitorStats(c *gin.Context) error {
 	case "7":
 	case "30":
 		days = 30
+	case "all":
+		days = service.AllVisitorDays
 	default:
-		return httpx.BadRequest("统计天数仅支持 7 或 30")
+		return httpx.BadRequest("统计范围仅支持 7、30 或 all")
 	}
 	stats, err := service.GetVisitorStats(a.DB.WithContext(c.Request.Context()), days, time.Now())
 	if err != nil {

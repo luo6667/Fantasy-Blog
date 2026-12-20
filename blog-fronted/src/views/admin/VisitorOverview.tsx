@@ -1,7 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { type PointerEvent, useMemo, useState } from 'react'
 
-import { getVisitorStats, type VisitorStats } from '@/lib/api'
+import { getVisitorStats, type VisitorRange, type VisitorStats } from '@/lib/api'
 
 const clock = new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai',
@@ -30,23 +30,39 @@ function describe(point: VisitorStats['trend'][number]) {
 
 function VisitorTrend({ trend }: Pick<VisitorStats, 'trend'>) {
   const [active, setActive] = useState<number | null>(null)
-  const max = Math.max(2, ...trend.map((point) => point.count ?? 0))
-  const ceiling = Math.ceil(max / 2) * 2
   const last = trend.length - 1
-  const points = trend.map(({ count }) => (count === null ? null : (count / ceiling) * 100))
-  const line = points
-    .flatMap((height, i) => (height === null ? [] : [`${String(i)},${String(100 - height)}`]))
-    .join(' ')
+  const { ceiling, line, firstDay } = useMemo(() => {
+    const max = trend.reduce((peak, point) => Math.max(peak, point.count ?? 0), 2)
+    const ceiling = Math.ceil(max / 2) * 2
+    const line = trend
+      .flatMap(({ count }, index) =>
+        count === null ? [] : [`${String(index)},${String(100 - (count / ceiling) * 100)}`],
+      )
+      .join(' ')
+    return { ceiling, line, firstDay: trend.findIndex((point) => point.count !== null) }
+  }, [trend])
   const selected = active ?? last
   const current = trend[selected]
-  const ticks = trend.length === 7 ? [0, 1, 2, 3, 4, 5, 6] : [0, 7, 14, 21, last]
-  const firstDay = trend.findIndex((point) => point.count !== null)
+  const span = Math.max(1, last)
+  const tickCount = Math.min(trend.length, trend.length === 7 ? 7 : 5)
+  const ticks = Array.from({ length: tickCount }, (_, index) =>
+    Math.round((index * last) / Math.max(1, tickCount - 1)),
+  )
+  const showYear = trend[0]?.date.slice(0, 4) !== trend[last]?.date.slice(0, 4)
+
+  if (!current) return null
+
+  function selectDate(event: PointerEvent<HTMLDivElement>) {
+    const bounds = event.currentTarget.getBoundingClientRect()
+    const index = Math.round(((event.clientX - bounds.left) / bounds.width) * last)
+    setActive(Math.min(last, Math.max(0, index)))
+  }
 
   return (
     <div className="mt-2">
       <div className="mb-4 flex flex-wrap justify-end gap-2 text-xs tabular-nums text-text-secondary">
         {firstDay > 0 && <span className="mr-auto text-text-muted">灰色区域未统计</span>}
-        <span>{current && describe(current)}</span>
+        <span>{describe(current)}</span>
       </div>
       <div className="flex items-stretch gap-3 text-xs tabular-nums text-text-muted">
         <div className="flex h-32 flex-col justify-between text-right leading-none">
@@ -55,17 +71,14 @@ function VisitorTrend({ trend }: Pick<VisitorStats, 'trend'>) {
           ))}
         </div>
         <div
-          className="relative my-1.5 mr-4 flex-1 touch-pan-y"
-          onPointerMove={(event) => {
-            const bounds = event.currentTarget.getBoundingClientRect()
-            const index = Math.round(((event.clientX - bounds.left) / bounds.width) * last)
-            setActive(Math.min(last, Math.max(0, index)))
-          }}
+          className="relative my-1.5 mr-4 min-w-0 flex-1 touch-pan-y focus-within:outline focus-within:outline-accent"
+          onPointerMove={selectDate}
+          onPointerDown={selectDate}
         >
           {firstDay > 0 && (
             <div
               className="absolute h-full bg-bg-alt"
-              style={{ width: String((100 * (firstDay - 0.5)) / last) + '%' }}
+              style={{ width: String((100 * (firstDay - 0.5)) / span) + '%' }}
             />
           )}
           {[0, 50, 100].map((top) => (
@@ -77,7 +90,7 @@ function VisitorTrend({ trend }: Pick<VisitorStats, 'trend'>) {
           ))}
           <svg
             className="absolute size-full text-accent"
-            viewBox={`0 0 ${String(last)} 100`}
+            viewBox={`0 0 ${String(span)} 100`}
             preserveAspectRatio="none"
             aria-hidden="true"
           >
@@ -89,37 +102,49 @@ function VisitorTrend({ trend }: Pick<VisitorStats, 'trend'>) {
               vectorEffect="non-scaling-stroke"
             />
           </svg>
-          {trend.map((point, i) => (
-            <button
-              key={point.date}
-              type="button"
-              aria-label={describe(point)}
-              className="absolute top-0 h-full -translate-x-1/2 cursor-crosshair focus-visible:outline-accent"
+          <input
+            type="range"
+            min={0}
+            max={last}
+            value={selected}
+            aria-label="按日期查看访客数"
+            aria-valuetext={describe(current)}
+            className="pointer-events-none absolute inset-0 size-full opacity-0"
+            onChange={(event) => {
+              setActive(event.currentTarget.valueAsNumber)
+            }}
+          />
+          {trend.length <= 30 &&
+            trend.map(
+              ({ date, count }, index) =>
+                count !== null && (
+                  <span
+                    key={date}
+                    className="pointer-events-none absolute size-1.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-accent"
+                    style={{
+                      left: `${String((100 * index) / span)}%`,
+                      bottom: `${String((100 * count) / ceiling)}%`,
+                    }}
+                  />
+                ),
+            )}
+          {current.count !== null && (
+            <span
+              className="pointer-events-none absolute size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-accent ring-4 ring-accent-soft"
               style={{
-                left: String((100 * i) / last) + '%',
-                width: 'min(32px, ' + String(100 / last) + '%)',
+                left: `${String((100 * selected) / span)}%`,
+                bottom: `${String((100 * current.count) / ceiling)}%`,
               }}
-              onClick={() => {
-                setActive(i)
-              }}
-              onFocus={() => {
-                setActive(i)
-              }}
+            />
+          )}
+          {ticks.map((index, tick) => (
+            <span
+              key={index}
+              className={`absolute top-full mt-3 whitespace-nowrap text-[11px] ${index === last && last > 0 ? '-translate-x-full' : index > 0 ? '-translate-x-1/2' : ''} ${tick % 2 === 1 && index !== last ? 'hidden sm:inline' : ''}`}
+              style={{ left: `${String((100 * index) / span)}%` }}
             >
-              {points[i] !== null && (
-                <span
-                  className={`absolute left-1/2 -translate-x-1/2 translate-y-1/2 rounded-full bg-accent ${i === selected ? 'size-2.5 ring-4 ring-accent-soft' : 'size-1.5'}`}
-                  style={{ bottom: String(points[i]) + '%' }}
-                />
-              )}
-              {ticks.includes(i) && (
-                <span
-                  className={`absolute top-full left-1/2 mt-3 -translate-x-1/2 whitespace-nowrap text-[11px] ${trend.length === 7 && i % 2 === 1 ? 'hidden sm:inline' : ''}`}
-                >
-                  {point.date.slice(5).replace('-', '/')}
-                </span>
-              )}
-            </button>
+              {trend[index]?.date.slice(showYear ? 0 : 5).replaceAll('-', '/')}
+            </span>
           ))}
         </div>
       </div>
@@ -128,10 +153,11 @@ function VisitorTrend({ trend }: Pick<VisitorStats, 'trend'>) {
 }
 
 export default function VisitorOverview() {
-  const [days, setDays] = useState<7 | 30>(7)
-  const { data, isError, refetch } = useQuery({
+  const [days, setDays] = useState<VisitorRange>(7)
+  const { data, isError, isPlaceholderData, refetch } = useQuery({
     queryKey: ['admin', 'visitor-stats', days],
     queryFn: ({ signal }) => getVisitorStats(days, signal),
+    placeholderData: keepPreviousData,
     refetchInterval: 15000,
     refetchOnWindowFocus: 'always',
     staleTime: 0,
@@ -143,8 +169,9 @@ export default function VisitorOverview() {
     {
       name: '累计访客',
       count: data.total,
-      hint: calendar.format(new Date(data.startedAt)) + ' 起统计',
+      hint: calendar.format(new Date(data.startedAt)) + ' 起 · 按日去重',
     },
+    { name: '累计浏览量', count: data.pageViews, hint: '页面浏览次数 · 含初始 100 次' },
   ]
 
   return (
@@ -172,7 +199,7 @@ export default function VisitorOverview() {
       )}
       {data && (
         <>
-          <dl className="mb-3 grid gap-3 sm:grid-cols-3">
+          <dl className="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {metrics?.map((metric) => (
               <div
                 key={metric.name}
@@ -197,7 +224,7 @@ export default function VisitorOverview() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-semibold">每日访客趋势</h3>
               <div className="flex gap-1 text-xs">
-                {([7, 30] as const).map((range) => (
+                {([7, 30, 'all'] as const).map((range) => (
                   <button
                     key={range}
                     type="button"
@@ -207,12 +234,21 @@ export default function VisitorOverview() {
                     }}
                     className="cursor-pointer rounded-md px-2.5 py-2 text-text-muted hover:bg-bg-alt aria-pressed:bg-accent-soft aria-pressed:text-accent"
                   >
-                    近 {range} 天
+                    {range === 'all' ? '全部' : `近 ${String(range)} 天`}
                   </button>
                 ))}
               </div>
             </div>
-            <VisitorTrend key={data.trend[0]?.date} trend={data.trend} />
+            {isPlaceholderData ? (
+              <p className="h-40 pt-4 text-sm text-text-muted" role="status">
+                正在加载趋势…
+              </p>
+            ) : (
+              <VisitorTrend
+                key={`${String(days)}:${data.trend[0]?.date ?? ''}`}
+                trend={data.trend}
+              />
+            )}
           </div>
         </>
       )}

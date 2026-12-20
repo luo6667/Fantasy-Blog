@@ -39,9 +39,8 @@ async function resolveVisitorId() {
   return visitorId()
 }
 
-async function heartbeat() {
+async function heartbeat(pageView: boolean) {
   const id = await resolveVisitorId()
-  if (document.visibilityState !== 'visible') return
   const headers = new Headers({ 'Content-Type': 'application/json' })
   try {
     const token = localStorage.getItem(TOKEN_KEY)
@@ -52,7 +51,7 @@ async function heartbeat() {
   await fetch('/api/visitors/heartbeat', {
     method: 'POST',
     headers,
-    body: JSON.stringify({ visitorId: id }),
+    body: JSON.stringify({ visitorId: id, pageView }),
     signal: AbortSignal.timeout(10000),
   })
 }
@@ -64,8 +63,12 @@ export default function VisitorHeartbeat() {
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production' || admin) return
     let timer: number | undefined
+    let pageViewPending = true
     function send() {
-      void heartbeat().catch(() => {
+      if (document.visibilityState !== 'visible') return
+      const pageView = pageViewPending
+      pageViewPending = false
+      void heartbeat(pageView).catch(() => {
         // 统计不可用时等待下一次心跳。
       })
     }
@@ -82,6 +85,6 @@ export default function VisitorHeartbeat() {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', sync)
     }
-  }, [admin])
+  }, [admin, pathname])
   return null
 }

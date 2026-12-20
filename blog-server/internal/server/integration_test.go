@@ -724,40 +724,45 @@ func TestVisitorEndpoints(t *testing.T) {
 	if status, _ := client.do("POST", heartbeat, "", map[string]string{"visitorId": "invalid"}); status != 400 {
 		t.Fatalf("bad visitor: %d", status)
 	}
-	if status, _ := client.do("POST", heartbeat, token, map[string]string{"visitorId": id}); status != 200 {
+	if status, _ := client.do("POST", heartbeat, token, map[string]any{"visitorId": id, "pageView": true}); status != 200 {
 		t.Fatalf("admin heartbeat: %d", status)
 	}
 	router := client.srv.Config.Handler
-	post := func(agent string) int {
-		req := httptest.NewRequest("POST", heartbeat, strings.NewReader(`{"visitorId":"`+id+`"}`))
+	post := func(agent string, pageView bool) int {
+		body, _ := json.Marshal(map[string]any{"visitorId": id, "pageView": pageView})
+		req := httptest.NewRequest("POST", heartbeat, strings.NewReader(string(body)))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("User-Agent", agent)
 		rec := httptest.NewRecorder()
 		router.ServeHTTP(rec, req)
 		return rec.Code
 	}
-	if post("Googlebot/2.1") != http.StatusOK {
+	if post("Googlebot/2.1", true) != http.StatusOK {
 		t.Fatal("bot heartbeat failed")
 	}
 	empty := get("")
-	if empty.Total != 0 || empty.Today != 0 || empty.Online != 0 || len(empty.Trend) != 7 || empty.Yesterday != nil || empty.Trend[6].Count == nil || *empty.Trend[6].Count != 0 {
+	if empty.PageViews != 100 || empty.Total != 0 || empty.Today != 0 || empty.Online != 0 || len(empty.Trend) != 7 || empty.Yesterday != nil || empty.Trend[6].Count == nil || *empty.Trend[6].Count != 0 {
 		t.Fatalf("unexpected initial stats: %+v", empty)
 	}
 	var group sync.WaitGroup
-	for range 8 {
+	for i := range 8 {
 		group.Go(func() {
-			if status := post("Mozilla/5.0"); status != 200 {
+			if status := post("Mozilla/5.0", i%2 == 0); status != 200 {
 				t.Errorf("concurrent heartbeat: %d", status)
 			}
 		})
 	}
 	group.Wait()
 	stats := get("?days=30")
-	if stats.Total != 1 || stats.Online != 1 || stats.Today != 1 || len(stats.Trend) != 30 || *stats.Trend[29].Count != 1 {
+	if stats.PageViews != 104 || stats.Total != 1 || stats.Online != 1 || stats.Today != 1 || len(stats.Trend) != 30 || *stats.Trend[29].Count != 1 {
 		t.Fatalf("unexpected stats: %+v", stats)
 	}
+	all := get("?days=all")
+	if len(all.Trend) == 0 || all.Trend[0].Count == nil || all.Total != stats.Total || all.Today != stats.Today {
+		t.Fatalf("unexpected all-time stats: %+v", all)
+	}
 	for range 120 {
-		if post("Googlebot") == 429 {
+		if post("Googlebot", false) == 429 {
 			return
 		}
 	}
@@ -771,7 +776,7 @@ func TestVisitorDayAndExpiry(t *testing.T) {
 	midnight := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, now.Location()).UTC()
 	visit := func(id string, at time.Time) {
 		t.Helper()
-		if err := service.RecordVisit(db, id, at); err != nil {
+		if err := service.RecordVisit(db, id, at, false); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -779,11 +784,23 @@ func TestVisitorDayAndExpiry(t *testing.T) {
 	visit("A", midnight.Add(-time.Second))
 	visit("B", midnight.Add(-time.Second))
 	stats, err := service.GetVisitorStats(db, 7, midnight.Add(89*time.Second))
-	if err != nil || stats.Online != 1 || stats.Total != 2 || stats.Today != 1 || stats.Yesterday == nil || *stats.Yesterday != 2 {
+	if err != nil || stats.Online != 1 || stats.Total != 3 || stats.Today != 1 || stats.Yesterday == nil || *stats.Yesterday != 2 {
 		t.Fatalf("midnight: %+v, err %v", stats, err)
 	}
 	later, err := service.GetVisitorStats(db, 7, midnight.Add(24*time.Hour))
-	if err != nil || later.Total != 2 || later.Online != 0 || later.Today != 0 || *later.Trend[6].Count != 0 || *later.Yesterday != 1 {
+	if err != nil || later.Total != 3 || later.Online != 0 || later.Today != 0 || *later.Trend[6].Count != 0 || *later.Yesterday != 1 {
 		t.Fatalf("empty day: %+v, err %v", later, err)
+	}
+	if err := db.Exec("UPDATE schema_migrations SET appliedAt = DATE_SUB(appliedAt, INTERVAL 40 DAY) WHERE version = ?", "0008_site_visitors").Error; err != nil {
+		t.Fatal(err)
+	}
+	historicalDay := midnight.AddDate(0, 0, -35)
+	visit("A", historicalDay)
+	all, err := service.GetVisitorStats(db, service.AllVisitorDays, midnight)
+	if err != nil || len(all.Trend) != 42 || all.Total != 4 ||
+		all.Trend[6].Date != historicalDay.In(now.Location()).Format(time.DateOnly) ||
+		all.Trend[6].Count == nil || *all.Trend[6].Count != 1 ||
+		all.Trend[7].Count == nil || *all.Trend[7].Count != 0 {
+		t.Fatalf("all-time stats: %+v, err %v", all, err)
 	}
 }

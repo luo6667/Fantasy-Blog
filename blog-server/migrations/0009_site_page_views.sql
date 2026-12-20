@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS site_page_views (
+  id TINYINT UNSIGNED NOT NULL,
+  total BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB;
+
+INSERT INTO site_page_views (id, total)
+VALUES (1, 100) ON DUPLICATE KEY UPDATE id = 1;

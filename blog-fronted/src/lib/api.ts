@@ -160,12 +160,15 @@ export interface VisitorStats {
   today: number
   yesterday: number | null
   total: number
+  pageViews: number
   startedAt: string
   generatedAt: string
   trend: { date: string; count: number | null }[]
 }
 
-export function getVisitorStats(days: 7 | 30, signal: AbortSignal) {
+export type VisitorRange = 7 | 30 | 'all'
+
+export function getVisitorStats(days: VisitorRange, signal: AbortSignal) {
   return request<VisitorStats>(`/admin/visitors/stats?days=${String(days)}`, { signal })
 }
 
