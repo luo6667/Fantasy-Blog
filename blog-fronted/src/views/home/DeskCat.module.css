@@ -11,12 +11,6 @@
   height: auto;
   margin-inline: auto;
 }
-.caption {
-  margin-top: -7px;
-  color: var(--color-text-muted);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-}
 @media (max-width: 767px) {
   .scene {
     max-width: 250px;
