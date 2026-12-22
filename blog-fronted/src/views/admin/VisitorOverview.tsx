@@ -171,7 +171,7 @@ export default function VisitorOverview() {
       count: data.total,
       hint: calendar.format(new Date(data.startedAt)) + ' 起 · 按日去重',
     },
-    { name: '累计浏览量', count: data.pageViews, hint: '页面浏览次数 · 含初始 100 次' },
+    { name: '累计浏览量', count: data.pageViews, hint: '页面浏览次数' },
   ]
 
   return (
