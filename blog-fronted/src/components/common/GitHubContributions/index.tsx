@@ -26,16 +26,21 @@ const MONTH_NAMES = [
 interface Cell {
   date: string;
   count: number;
-  level: number;
   github?: ContributionDay;
   gitee?: ContributionDay;
 }
 
+function contributionLevel(count: number) {
+  if (count >= 10) return 4;
+  if (count >= 6) return 3;
+  if (count >= 3) return 2;
+  return count > 0 ? 1 : 0;
+}
+
 /**
- * GitHub 贡献热力图（纯展示，数据由 Server Component 获取后以 props 传入）
+ * GitHub 与 Gitee 的贡献按日期合计，共用一套颜色。
  *
- * 52 周 × 7 天的绿色方块网格：颜色深浅由 level(0-4) 决定（CSS 变量 --gh-0..4，
- * 随主题亮暗切换），悬停显示日期与贡献数。无数据时渲染 null。
+ * CSS 变量 --gh-0..4 随主题切换，悬停显示日期、合计与平台明细。
  */
 export default function GitHubContributions({
   data,
@@ -49,7 +54,7 @@ export default function GitHubContributions({
   if (!data || (githubDays.length === 0 && giteeDays.length === 0)) return null;
 
   const currentYear = String(new Date().getFullYear());
-  const byDate = new Map<string, { github?: Cell; gitee?: Cell }>();
+  const byDate = new Map<string, Pick<Cell, 'github' | 'gitee'>>();
   for (const day of githubDays.filter((item) => item.date.startsWith(currentYear))) byDate.set(day.date, { ...(byDate.get(day.date) ?? {}), github: day });
   for (const day of giteeDays.filter((item) => item.date.startsWith(currentYear))) byDate.set(day.date, { ...(byDate.get(day.date) ?? {}), gitee: day });
   const days = [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b));
@@ -72,7 +77,7 @@ export default function GitHubContributions({
       col = Array<Cell | null>(7).fill(null);
       weeks.set(week, col);
     }
-    col[dt.getUTCDay()] = { date, count: (pair.github?.count ?? 0) + (pair.gitee?.count ?? 0), level: 0, ...pair };
+    col[dt.getUTCDay()] = { date, count: (pair.github?.count ?? 0) + (pair.gitee?.count ?? 0), ...pair };
   }
   const cols = [...weeks.entries()].sort((a, b) => a[0] - b[0]).map(([, col]) => col);
 
@@ -135,12 +140,12 @@ export default function GitHubContributions({
                   <div
                     className="h-[10px] w-[10px] rounded-[2px]"
                     style={{
-                      background: cell ? `linear-gradient(90deg, var(--gh-${String(cell.github?.level ?? 0)}) 0 50%, ${cell.gitee?.count ? 'var(--color-progress-active)' : 'var(--gh-0)'} 50% 100%)` : 'transparent',
+                      backgroundColor: cell ? `var(--gh-${String(contributionLevel(cell.count))})` : 'transparent',
                     }}
                   />
                   {cell && (
                     <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-black/85 px-1.5 py-1 text-[10px] font-medium leading-none text-white shadow-lg group-hover:block">
-                      GitHub {cell.github?.count ?? '—'} · Gitee {cell.gitee?.count ?? '—'} · {cell.date}
+                      {cell.date} · 合计 {cell.count} · GitHub {cell.github?.count ?? '—'} · Gitee {cell.gitee?.count ?? '—'}
                     </div>
                   )}
                 </div>
