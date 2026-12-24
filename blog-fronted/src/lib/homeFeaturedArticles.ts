@@ -3,7 +3,7 @@ import type { ArticleListItem } from '@/types/api';
 export const HOME_FEATURED_ARTICLES = 'homeFeaturedArticles';
 export const MAX_HOME_ARTICLES = 3;
 
-export type HomeArticle = Pick<ArticleListItem, 'id' | 'title' | 'date' | 'primaryTag'>;
+export type HomeArticle = Pick<ArticleListItem, 'id' | 'title' | 'date' | 'primaryTag' | 'cover'>;
 
 export function readFeaturedArticleIds(value: unknown) {
   if (!Array.isArray(value)) return [];
