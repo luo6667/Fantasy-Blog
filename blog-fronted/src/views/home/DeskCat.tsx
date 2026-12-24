@@ -14,9 +14,9 @@ export default function DeskCat() {
   return (
     <figure ref={scene} className={styles.scene} data-coding-cat="true">
       <Image
-        src={animated ? '/images/desk-cat/coding.webp?v=3' : '/images/desk-cat/coding-poster.webp?v=3'}
-        width={400}
-        height={400}
+        src={animated ? '/images/desk-cat/coding-transparent.webp' : '/images/desk-cat/coding-transparent-poster.webp'}
+        width={320}
+        height={320}
         unoptimized
         onError={() => { if (animated) setFailed(true) }}
         className={styles.image}
