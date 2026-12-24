@@ -70,8 +70,8 @@ export default function OpenSourceEditor() {
       <h2 className="text-xl font-bold">开源贡献</h2>
       <p className="my-3 text-sm text-text-muted">
         首页精选 {count}/4 ·
-        新勾选的项目置顶，可手动调整精选顺序。首个有效精选为蓝色主卡，其余项目按 PR 状态和 Star
-        数排序。每个仓库填写一个本人提交的公开 PR，校验通过后展示，每 24 小时同步。
+        新勾选的项目置顶，可手动调整精选顺序。每个仓库填写一个本人提交的公开 PR，
+        后台每 24 小时同步，前台仅展示校验通过且已合并的 PR。
       </p>
       {query.isPending && <p role="status">正在读取项目…</p>}
       {query.isError && (
@@ -138,7 +138,7 @@ export default function OpenSourceEditor() {
                           })
                         }}
                       />{' '}
-                      公开展示
+                        合并后公开展示
                     </label>
                     <label>
                       <input

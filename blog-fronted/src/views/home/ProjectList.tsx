@@ -5,44 +5,14 @@ import { openSourceApi } from '@/lib/api'
 
 import ProjectCard from './ProjectCard'
 
-const filters = [
-  ['', '全部'],
-  ['merged', 'Merged'],
-  ['open', 'Open'],
-  ['closed', 'Closed'],
-] as const
-
 const pageButton =
   'size-8 cursor-pointer rounded-md text-sm text-text-secondary hover:bg-accent/10 disabled:cursor-default disabled:opacity-40 focus-visible:outline-accent'
 
 export default function ProjectList() {
-  const [status, setStatus] = useState('')
-  return (
-    <>
-      <div className="flex shrink-0 gap-4 border-b border-[var(--color-border)] px-4 text-sm sm:gap-6 sm:px-6">
-        {filters.map(([key, label]) => (
-          <button
-            key={key}
-            aria-pressed={status === key}
-            className="cursor-pointer border-b-2 border-transparent py-2 text-text-secondary outline-none hover:text-accent focus-visible:outline-2 focus-visible:outline-accent aria-pressed:border-accent aria-pressed:font-bold aria-pressed:text-accent"
-            onClick={() => {
-              setStatus(key)
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <ProjectPages key={status} status={status} />
-    </>
-  )
-}
-
-function ProjectPages({ status }: { status: string }) {
   const [page, setPage] = useState(1)
   const query = useQuery({
-    queryKey: ['open-source', status, page],
-    queryFn: ({ signal }) => openSourceApi.list(page, status, signal),
+    queryKey: ['open-source', 'merged', page],
+    queryFn: ({ signal }) => openSourceApi.list(page, signal),
     placeholderData: keepPreviousData,
     retry: false,
     staleTime: 60_000,
@@ -75,7 +45,7 @@ function ProjectPages({ status }: { status: string }) {
                   setPage(1)
                 }}
               >
-                返回首页
+                返回第一页
               </button>
             )}
           </div>
@@ -91,7 +61,7 @@ function ProjectPages({ status }: { status: string }) {
             </div>
           ) : (
             <p role="status" className="py-10 text-center text-text-muted">
-              暂无符合条件的项目
+              暂无已合并的贡献
             </p>
           ))}
       </div>

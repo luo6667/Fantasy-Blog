@@ -169,7 +169,7 @@ func TestPublicProjectOrder(t *testing.T) {
 	defer c.srv.Close()
 
 	var rows []openSource
-	for i, status := range []string{"open", "closed", "merged", "open", "open", "open", "open", "merged", "merged", "merged"} {
+	for i, status := range []string{"open", "closed", "merged", "merged", "merged", "merged", "merged", "merged", "merged", "merged", "merged", "open"} {
 		rows = append(rows, openSource{
 			Repo: fmt.Sprintf("owner/%d", i), Position: i, Status: status,
 			Stars: int64(i), Featured: i == 0 || i == 7, Visible: i != 8, Verified: i != 9,
@@ -182,16 +182,19 @@ func TestPublicProjectOrder(t *testing.T) {
 		query string
 		want  string
 		total int
+		more  bool
 	}{
-		{"", "owner/7,owner/2,owner/6,owner/5,owner/4,owner/3", 8},
-		{"?page=2", "owner/0,owner/1", 8},
-		{"?status=open", "owner/6,owner/5,owner/4,owner/3,owner/0", 5},
-		{"?view=home", "owner/0,owner/7", 0},
+		{"", "owner/10,owner/7,owner/6,owner/5,owner/4,owner/3", 7, true},
+		{"?page=2", "owner/2", 7, false},
+		{"?status=open", "", 0, false},
+		{"?status=closed", "", 0, false},
+		{"?view=home", "owner/7", 0, true},
 	} {
 		status, env := c.do(http.MethodGet, "/api/open-source"+tc.query, "", nil)
 		var result struct {
 			Items []struct{ Repo string }
 			Total int
+			More  bool
 		}
 		if status != http.StatusOK || json.Unmarshal(env.Data, &result) != nil {
 			t.Fatalf("%s: %d %s", tc.query, status, env.Data)
@@ -200,9 +203,23 @@ func TestPublicProjectOrder(t *testing.T) {
 		for _, item := range result.Items {
 			got = append(got, item.Repo)
 		}
-		if strings.Join(got, ",") != tc.want || result.Total != tc.total {
-			t.Errorf("%s: got %v, total %d", tc.query, got, result.Total)
+		if strings.Join(got, ",") != tc.want || result.Total != tc.total || result.More != tc.more {
+			t.Errorf("%s: got %v, total %d, more %t", tc.query, got, result.Total, result.More)
 		}
+	}
+	status, env := c.do(http.MethodGet, "/api/admin/open-source", c.login(), nil)
+	var adminItems []struct{ Status string }
+	if status != http.StatusOK || json.Unmarshal(env.Data, &adminItems) != nil {
+		t.Fatalf("admin projects: %d %s", status, env.Data)
+	}
+	openCount := 0
+	for _, item := range adminItems {
+		if item.Status == "open" {
+			openCount++
+		}
+	}
+	if openCount != 2 {
+		t.Errorf("admin projects: got %d open, want 2", openCount)
 	}
 }
 

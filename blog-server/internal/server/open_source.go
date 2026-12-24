@@ -167,7 +167,8 @@ func (a *App) publicProjects(c *gin.Context) error {
 	if page < 1 || page > 100000 {
 		return httpx.BadRequest("无效页码")
 	}
-	db := a.DB.WithContext(c.Request.Context()).Model(&openSource{}).Where("visible = ? AND verified = ?", true, true)
+	db := a.DB.WithContext(c.Request.Context()).Model(&openSource{}).
+		Where("visible = ? AND verified = ? AND status = ?", true, true, "merged")
 	home := c.Query("view") == "home"
 	size := 6
 	order := "position,id"
@@ -189,8 +190,8 @@ func (a *App) publicProjects(c *gin.Context) error {
 		q = q.Where("status = ?", s)
 	}
 	if !home {
-		// 先对全部公开项目排序，再分页。首页继续沿用管理员的精选顺序。
-		order = "CASE status WHEN 'merged' THEN 0 WHEN 'open' THEN 1 ELSE 2 END, stars DESC, position, id"
+		// 先对全部已合并的公开项目排序，再分页。首页沿用管理员的精选顺序。
+		order = "stars DESC, position, id"
 		if err := q.Session(&gorm.Session{}).Count(&total).Error; err != nil {
 			return err
 		}
