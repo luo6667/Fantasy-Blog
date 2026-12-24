@@ -4,6 +4,7 @@ import (
 	"blog-server/internal/searchpush"
 	"errors"
 	"slices"
+	"strings"
 
 	"gorm.io/gorm"
 
@@ -98,14 +99,14 @@ func baseArticleQuery(db *gorm.DB) *gorm.DB {
 	return db.Table("articles").Joins("JOIN tags ON tags.id = articles.primaryTagId")
 }
 
-// ListArticles 分页查询文章，只按主标签筛选。
+// ListArticles 按主标签筛选，并在标题、摘要和正文中匹配所有搜索词。
 func ListArticles(db *gorm.DB, q ArticleListQuery) (*ArticlePage, error) {
 	base := baseArticleQuery(db)
 	if q.Tag != "" {
 		base = base.Where("tags.name = ?", q.Tag)
 	}
-	if search := q.Search; search != "" {
-		kw := "%" + EscapeLike(search) + "%"
+	for _, term := range strings.Fields(q.Search) {
+		kw := "%" + EscapeLike(term) + "%"
 		base = base.Where("(articles.title LIKE ? OR articles.excerpt LIKE ? OR articles.content LIKE ?)", kw, kw, kw)
 	}
 	if q.Title != "" {

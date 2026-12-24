@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"net/http/httptest"
 	"os"
 	"strings"
@@ -487,6 +488,46 @@ func TestArticlePrimaryAndSubTags(t *testing.T) {
 	}
 	if !strings.Contains(string(env.Data), `"subTags":["Go","Gin"]`) {
 		t.Fatalf("detail payload 缺少 subTags: %s", string(env.Data))
+	}
+}
+
+func TestArticleKeywordSearch(t *testing.T) {
+	db := resetTestDB(t, testConfig(t))
+	c := newClient(t, db)
+	defer c.srv.Close()
+	tag, err := service.CreateTag(db, "前端")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, input := range []service.CreateArticleInput{
+		{Title: "Web Worker 入门", Excerpt: "主线程与子线程", Content: "消息通信成功率 100%", PrimaryTagID: tag.ID},
+		{Title: "Worker 工具", Excerpt: "离线缓存", Content: "缓存状态 100 次", PrimaryTagID: tag.ID},
+	} {
+		if _, err := service.CreateArticle(db, input); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, check := range []struct {
+		search string
+		tag    string
+		want   int
+	}{
+		{"ork", "", 2},
+		{"通信　主线程 Work", "", 1},
+		{"通信 缓存", "", 0},
+		{"Worker 100%", "", 1},
+		{"通信 Work", tag.Name, 1},
+		{"通信 Work", "后端", 0},
+	} {
+		query := url.Values{"search": {check.search}, "tag": {check.tag}, "pageSize": {"1"}}
+		status, env := c.do(http.MethodGet, "/api/articles?"+query.Encode(), "", nil)
+		var page struct {
+			Total int                      `json:"total"`
+			List  []struct{ Title string } `json:"list"`
+		}
+		if err := json.Unmarshal(env.Data, &page); err != nil || status != http.StatusOK || page.Total != check.want || len(page.List) != min(check.want, 1) {
+			t.Errorf("search %q, tag %q: want %d, status=%d body=%+v", check.search, check.tag, check.want, status, env)
+		}
 	}
 }
 
