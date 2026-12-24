@@ -29,15 +29,16 @@ type PrimaryTag struct {
 
 // ArticleListItem 是列表视图（不含正文）。
 type ArticleListItem struct {
-	ID         string     `json:"id"`
-	Title      string     `json:"title"`
-	Excerpt    string     `json:"excerpt"`
-	PrimaryTag PrimaryTag `json:"primaryTag"`
-	SubTags    []string   `json:"subTags"`
-	Cover      string     `json:"cover,omitempty"`
-	Date       string     `json:"date"`
-	CreatedAt  httpx.Time `json:"createdAt"`
-	UpdatedAt  httpx.Time `json:"updatedAt"`
+	ID             string     `json:"id"`
+	Title          string     `json:"title"`
+	Excerpt        string     `json:"excerpt"`
+	PrimaryTag     PrimaryTag `json:"primaryTag"`
+	SubTags        []string   `json:"subTags"`
+	Cover          string     `json:"cover,omitempty"`
+	Date           string     `json:"date"`
+	ReadingMinutes int32      `json:"readingMinutes,omitempty"`
+	CreatedAt      httpx.Time `json:"createdAt"`
+	UpdatedAt      httpx.Time `json:"updatedAt"`
 }
 
 // ArticleDetail 是详情视图：列表字段 + 正文。
@@ -63,7 +64,7 @@ type articleRow struct {
 }
 
 const articleListColumns = "articles.id, articles.title, articles.excerpt, articles.cover, " +
-	"articles.primaryTagId, articles.subTags, articles.createdAt, articles.updatedAt, tags.name AS tagName"
+	"articles.primaryTagId, articles.subTags, articles.readingMinutes, articles.createdAt, articles.updatedAt, tags.name AS tagName"
 
 const articleDetailColumns = articleListColumns + ", articles.content, articles.contentHtml"
 
@@ -73,15 +74,16 @@ func toListItem(a *articleRow) ArticleListItem {
 		subs = []string{}
 	}
 	return ArticleListItem{
-		ID:         a.ID,
-		Title:      a.Title,
-		Excerpt:    a.Excerpt,
-		PrimaryTag: PrimaryTag{ID: a.PrimaryTagID, Name: a.TagName},
-		SubTags:    subs,
-		Cover:      a.Cover,
-		Date:       httpx.Date(a.CreatedAt),
-		CreatedAt:  httpx.Time(a.CreatedAt),
-		UpdatedAt:  httpx.Time(a.UpdatedAt),
+		ID:             a.ID,
+		Title:          a.Title,
+		Excerpt:        a.Excerpt,
+		PrimaryTag:     PrimaryTag{ID: a.PrimaryTagID, Name: a.TagName},
+		SubTags:        subs,
+		Cover:          a.Cover,
+		Date:           httpx.Date(a.CreatedAt),
+		ReadingMinutes: a.ReadingMinutes,
+		CreatedAt:      httpx.Time(a.CreatedAt),
+		UpdatedAt:      httpx.Time(a.UpdatedAt),
 	}
 }
 
@@ -151,22 +153,24 @@ func GetArticle(db *gorm.DB, id string) (*ArticleDetail, error) {
 
 // CreateArticleInput 是已校验的创建入参。
 type CreateArticleInput struct {
-	Title        string
-	Excerpt      string
-	Content      string
-	Cover        string
-	PrimaryTagID string
-	SubTags      []string
+	Title          string
+	Excerpt        string
+	Content        string
+	Cover          string
+	PrimaryTagID   string
+	SubTags        []string
+	ReadingMinutes int32
 }
 
 // UpdateArticleInput 是部分更新入参；nil 表示该字段不更新。
 type UpdateArticleInput struct {
-	Title        *string
-	Excerpt      *string
-	Content      *string
-	Cover        *string
-	PrimaryTagID *string
-	SubTags      *[]string
+	Title          *string
+	Excerpt        *string
+	Content        *string
+	Cover          *string
+	PrimaryTagID   *string
+	SubTags        *[]string
+	ReadingMinutes *int32
 }
 
 // CreateArticle 编译并消毒 Markdown、校验主标签后落库。
@@ -179,14 +183,15 @@ func CreateArticle(db *gorm.DB, in CreateArticleInput, platforms ...string) (*Ar
 		return nil, err
 	}
 	doc := model.Article{
-		ID:           NewID(),
-		Title:        in.Title,
-		Excerpt:      in.Excerpt,
-		Content:      in.Content,
-		ContentHTML:  html,
-		PrimaryTagID: in.PrimaryTagID,
-		SubTags:      NormalizeSubTags(in.SubTags),
-		Cover:        in.Cover,
+		ID:             NewID(),
+		Title:          in.Title,
+		Excerpt:        in.Excerpt,
+		Content:        in.Content,
+		ContentHTML:    html,
+		PrimaryTagID:   in.PrimaryTagID,
+		SubTags:        NormalizeSubTags(in.SubTags),
+		Cover:          in.Cover,
+		ReadingMinutes: in.ReadingMinutes,
 	}
 	if err := db.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(&doc).Error; err != nil {
@@ -222,6 +227,9 @@ func UpdateArticle(db *gorm.DB, id string, in UpdateArticleInput, platforms ...s
 	}
 	if in.Cover != nil && *in.Cover != doc.Cover {
 		updates["cover"] = *in.Cover
+	}
+	if in.ReadingMinutes != nil && *in.ReadingMinutes != doc.ReadingMinutes {
+		updates["readingMinutes"] = *in.ReadingMinutes
 	}
 	if in.Content != nil && *in.Content != doc.Content {
 		html, err := RenderMarkdown(*in.Content)

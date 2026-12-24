@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"net/url"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -528,6 +528,57 @@ func TestArticleKeywordSearch(t *testing.T) {
 		if err := json.Unmarshal(env.Data, &page); err != nil || status != http.StatusOK || page.Total != check.want || len(page.List) != min(check.want, 1) {
 			t.Errorf("search %q, tag %q: want %d, status=%d body=%+v", check.search, check.tag, check.want, status, env)
 		}
+	}
+}
+
+func TestArticleManualReadingMinutes(t *testing.T) {
+	db := resetTestDB(t, testConfig(t))
+	c := newClient(t, db)
+	defer c.srv.Close()
+	token := c.login()
+	tag, err := service.CreateTag(db, "阅读时长测试")
+	if err != nil {
+		t.Fatal(err)
+	}
+	status, env := c.do(http.MethodPost, "/api/articles", token, map[string]any{
+		"title": testArticle, "excerpt": "摘要", "content": "# 正文", "primaryTagId": tag.ID, "readingMinutes": 12,
+	})
+	type articleDuration struct {
+		ID             string `json:"id"`
+		ReadingMinutes int32  `json:"readingMinutes"`
+	}
+	var created articleDuration
+	if err := json.Unmarshal(env.Data, &created); err != nil || status != http.StatusCreated || created.ReadingMinutes != 12 {
+		t.Fatalf("create: status=%d body=%+v", status, env)
+	}
+	path := "/api/articles/" + created.ID
+	for _, check := range []struct {
+		input map[string]any
+		want  int32
+	}{
+		{map[string]any{"readingMinutes": 7}, 7},
+		{map[string]any{"content": "修改正文"}, 7},
+		{map[string]any{"readingMinutes": 0}, 0},
+	} {
+		status, env = c.do(http.MethodPut, path, token, check.input)
+		var updated articleDuration
+		if err := json.Unmarshal(env.Data, &updated); err != nil || status != http.StatusOK || updated.ReadingMinutes != check.want {
+			t.Fatalf("update: want %d, status=%d body=%+v", check.want, status, env)
+		}
+		status, env = c.do(http.MethodGet, "/api/articles", "", nil)
+		var page struct {
+			List []articleDuration `json:"list"`
+		}
+		if err := json.Unmarshal(env.Data, &page); err != nil || status != http.StatusOK || len(page.List) != 1 || page.List[0].ReadingMinutes != check.want {
+			t.Fatalf("list: want %d, status=%d body=%+v", check.want, status, env)
+		}
+		if check.want == 0 && bytes.Contains(env.Data, []byte(`"readingMinutes"`)) {
+			t.Fatalf("cleared duration should be omitted: %s", env.Data)
+		}
+	}
+	status, env = c.do(http.MethodPut, path, token, map[string]any{"readingMinutes": -1})
+	if status != http.StatusBadRequest || !strings.Contains(env.Msg, "阅读时长不能为负数") {
+		t.Fatalf("negative duration: status=%d body=%+v", status, env)
 	}
 }
 

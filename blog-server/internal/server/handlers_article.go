@@ -12,12 +12,13 @@ import (
 )
 
 type articleRequest struct {
-	Title        *string   `json:"title"`
-	Excerpt      *string   `json:"excerpt"`
-	Content      *string   `json:"content"`
-	PrimaryTagID *string   `json:"primaryTagId"`
-	SubTags      *[]string `json:"subTags"`
-	Cover        *string   `json:"cover"`
+	Title          *string   `json:"title"`
+	Excerpt        *string   `json:"excerpt"`
+	Content        *string   `json:"content"`
+	PrimaryTagID   *string   `json:"primaryTagId"`
+	SubTags        *[]string `json:"subTags"`
+	Cover          *string   `json:"cover"`
+	ReadingMinutes *int32    `json:"readingMinutes"`
 }
 
 // validateArticle 校验创建/更新请求体；partial 为 true 时只校验出现的字段。
@@ -111,6 +112,14 @@ func validateArticle(req *articleRequest, partial bool) (*service.CreateArticleI
 		} else {
 			out.Cover = cover
 			upd.Cover = &cover
+		}
+	}
+	if req.ReadingMinutes != nil {
+		if *req.ReadingMinutes < 0 {
+			issues = append(issues, httpx.Issue{Path: "readingMinutes", Message: "阅读时长不能为负数"})
+		} else {
+			out.ReadingMinutes = *req.ReadingMinutes
+			upd.ReadingMinutes = req.ReadingMinutes
 		}
 	}
 	if err := issuesError(issues); err != nil {

@@ -1,0 +1,2 @@
+ALTER TABLE `articles`
+  ADD COLUMN `readingMinutes` INT UNSIGNED NOT NULL DEFAULT 0;

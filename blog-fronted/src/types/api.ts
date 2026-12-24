@@ -27,6 +27,8 @@ export interface ArticleListItem {
   cover?: string
   /** 发布日期 YYYY-MM-DD */
   date: string
+  /** 作者填写的阅读分钟数。 */
+  readingMinutes?: number
   createdAt: string
   updatedAt: string
 }
@@ -115,6 +117,8 @@ export interface ArticleInput {
   /** 子标签（可空，后端会 trim/去重） */
   subTags: string[]
   cover?: string
+  /** 阅读分钟数，0 表示清除。 */
+  readingMinutes?: number
 }
 
 /** 上传响应 */

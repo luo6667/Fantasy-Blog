@@ -99,16 +99,17 @@ func (Admin) TableName() string { return "admins" }
 
 // Article 对应 articles 表。
 type Article struct {
-	ID           string     `gorm:"column:id;primaryKey;size:24"`
-	Title        string     `gorm:"column:title;size:200"`
-	Excerpt      string     `gorm:"column:excerpt;size:500"`
-	Content      string     `gorm:"column:content"`
-	ContentHTML  string     `gorm:"column:contentHtml"`
-	PrimaryTagID string     `gorm:"column:primaryTagId;size:24"`
-	SubTags      StringList `gorm:"column:subTags"`
-	Cover        string     `gorm:"column:cover;size:2048"`
-	CreatedAt    time.Time  `gorm:"column:createdAt"`
-	UpdatedAt    time.Time  `gorm:"column:updatedAt"`
+	ID             string     `gorm:"column:id;primaryKey;size:24"`
+	Title          string     `gorm:"column:title;size:200"`
+	Excerpt        string     `gorm:"column:excerpt;size:500"`
+	Content        string     `gorm:"column:content"`
+	ContentHTML    string     `gorm:"column:contentHtml"`
+	ReadingMinutes int32      `gorm:"column:readingMinutes"`
+	PrimaryTagID   string     `gorm:"column:primaryTagId;size:24"`
+	SubTags        StringList `gorm:"column:subTags"`
+	Cover          string     `gorm:"column:cover;size:2048"`
+	CreatedAt      time.Time  `gorm:"column:createdAt"`
+	UpdatedAt      time.Time  `gorm:"column:updatedAt"`
 }
 
 // TableName articles。
