@@ -41,6 +41,7 @@ func CreateTag(db *gorm.DB, name string) (*TagItem, error) {
 		}
 		return nil, err
 	}
+	triggerRevalidate([]string{"/blog"})
 	return &TagItem{ID: doc.ID, Name: doc.Name, Count: 0}, nil
 }
 
@@ -61,7 +62,7 @@ func RenameTag(db *gorm.DB, id, name string) (*TagItem, error) {
 			return nil, err
 		}
 	}
-	triggerRevalidate([]string{"/blog", "/blog/[id]"})
+	triggerRevalidate([]string{"/blog", "/blog/[id]", "/home"})
 	return tagWithCount(db, id)
 }
 
