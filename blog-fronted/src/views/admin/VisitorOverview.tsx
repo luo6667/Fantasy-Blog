@@ -187,7 +187,7 @@ export default function VisitorOverview() {
       {isError && (
         <p role="status" className="mb-3 text-sm text-text-secondary">
           {data ? '刷新失败，当前显示上次数据。' : '暂时无法加载访客统计。'}
-          <button type="button" className="text-accent underline" onClick={() => void refetch()}>
+          <button type="button" className="cursor-pointer font-semibold text-accent hover:text-[var(--color-text)]" onClick={() => void refetch()}>
             重试
           </button>
         </p>
