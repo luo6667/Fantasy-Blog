@@ -100,7 +100,8 @@ export default function SafeImg({
           alt={alt ?? ''}
           fill
           sizes={sizes}
-          priority={priority}
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
           unoptimized={/^https?:\/\//i.test(src)}
           draggable={false}
           className="object-cover"
