@@ -112,7 +112,7 @@ export default function GitHubContributions({
           {cols.map((col, i) => (
             <div
               key={i}
-              className="h-4 w-[10px] shrink-0 text-center text-[10px] leading-4 text-text-muted"
+              className="h-4 w-[10px] shrink-0 whitespace-nowrap text-center text-[10px] leading-4 text-text-muted"
             >
               {monthLabel(col, i > 0 ? (cols[i - 1] ?? null) : null)}
             </div>
