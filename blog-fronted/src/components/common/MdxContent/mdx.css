@@ -48,14 +48,11 @@
 
 .mdx-content a {
   color: var(--color-accent);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
-  text-underline-offset: 4px;
-  transition: text-decoration-color 0.2s;
+  font-weight: 650;
 }
 
-.mdx-content a:hover {
-  text-decoration-color: var(--color-accent);
+.mdx-content a:is(:hover, :focus-visible) {
+  background-color: var(--color-accent-soft);
 }
 
 .mdx-content img {
