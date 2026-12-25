@@ -22,7 +22,7 @@ export default function ProjectCover({
         <SafeImg
           src={project.cover}
           alt={project.coverAlt || `${project.name} 项目封面`}
-          sizes="(max-width: 768px) 100vw, 640px"
+          sizes={index === 0 ? '(max-width: 767px) 100vw, 640px' : '(max-width: 767px) 100vw, 500px'}
           className="h-full w-full object-cover"
         />
       </div>
