@@ -1,7 +1,4 @@
-import { motion } from 'motion/react';
-import type { ReactNode } from 'react';
-
-import { springTag } from '@/lib/motion';
+import type { CSSProperties, ReactNode } from 'react';
 
 /**
  * 标签胶囊（Tag Pill）
@@ -31,13 +28,11 @@ const VARIANTS: Record<NonNullable<TagProps['variant']>, string> = {
 
 export default function Tag({ children, variant = 'soft', className = '', hoverY = -2 }: TagProps) {
   return (
-    <motion.span
-      className={`${VARIANTS[variant]} ${className}`}
-      whileHover={{ scale: 1.12, y: hoverY }}
-      whileTap={{ scale: 0.92 }}
-      transition={springTag}
+    <span
+      className={`${VARIANTS[variant]} motion-safe:transition-transform motion-safe:hover:translate-y-(--tag-hover-y) motion-safe:hover:scale-[1.12] motion-safe:active:scale-[0.92] ${className}`}
+      style={{ '--tag-hover-y': `${String(hoverY)}px` } as CSSProperties}
     >
       {children}
-    </motion.span>
+    </span>
   );
 }
