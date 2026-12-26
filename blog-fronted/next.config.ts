@@ -48,6 +48,8 @@ const nextConfig: NextConfig = {
     return Promise.resolve([
       { source: '/:group(avatars|reactions)/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
       { source: '/images/desk-cat/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
+      { source: '/images/hero-lettering/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
+      { source: '/images/site-icons.svg', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
       {
         source: '/media/:file*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }],
