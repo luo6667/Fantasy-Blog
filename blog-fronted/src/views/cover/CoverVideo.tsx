@@ -12,15 +12,18 @@ export default function CoverVideo() {
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     let frame: number | undefined;
+    function hasPlaybackBuffer() {
+      return !!video && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
+    }
     function reveal() {
-      if (video && !reduced.matches && !video.paused && video.readyState >= 2) {
+      frame = undefined;
+      if (video && !reduced.matches && !video.paused && hasPlaybackBuffer()) {
         video.style.opacity = '1';
       }
     }
     function playing() {
-      if (!video || video.style.opacity === '1') return;
+      if (!video || video.style.opacity === '1' || frame !== undefined || !hasPlaybackBuffer()) return;
       if (typeof video.requestVideoFrameCallback === 'function') {
-        if (frame !== undefined) video.cancelVideoFrameCallback(frame);
         frame = video.requestVideoFrameCallback(reveal);
       } else {
         reveal();
@@ -66,6 +69,9 @@ export default function CoverVideo() {
     }
     reduced.addEventListener('change', syncPlayback);
     video.addEventListener('playing', playing);
+    video.addEventListener('canplaythrough', playing);
+    video.addEventListener('progress', playing);
+    video.addEventListener('timeupdate', playing);
     video.addEventListener('emptied', hide);
     // source 逐个失败时浏览器会自动切换，最后一个也失败才重试一次。
     const lastSource = video.lastElementChild;
@@ -83,6 +89,9 @@ export default function CoverVideo() {
       if (frame !== undefined) video.cancelVideoFrameCallback(frame);
       reduced.removeEventListener('change', syncPlayback);
       video.removeEventListener('playing', playing);
+      video.removeEventListener('canplaythrough', playing);
+      video.removeEventListener('progress', playing);
+      video.removeEventListener('timeupdate', playing);
       video.removeEventListener('emptied', hide);
       lastSource?.removeEventListener('error', retry);
       video.removeEventListener('error', retry);
@@ -97,7 +106,7 @@ export default function CoverVideo() {
     <video
       ref={ref}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-[250ms] motion-reduce:hidden"
+      className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-150 motion-reduce:hidden"
       preload="auto"
       autoPlay
       loop
