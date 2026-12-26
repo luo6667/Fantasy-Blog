@@ -8,17 +8,27 @@ export function useVisibleMotion<T extends HTMLElement>() {
     let inView = false
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
     const update = () => {
-      setVisible(inView && !document.hidden && !motionPreference.matches)
+      setVisible(
+        document.readyState === 'complete' &&
+          inView &&
+          !document.hidden &&
+          !motionPreference.matches,
+      )
     }
-    const observer = new IntersectionObserver(([entry]) => {
-      inView = entry?.isIntersecting ?? false
-      update()
-    })
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        inView = (entry?.intersectionRatio ?? 0) >= 0.25
+        update()
+      },
+      { threshold: 0.25 },
+    )
     if (scene.current) observer.observe(scene.current)
+    window.addEventListener('load', update)
     document.addEventListener('visibilitychange', update)
     motionPreference.addEventListener('change', update)
     return () => {
       observer.disconnect()
+      window.removeEventListener('load', update)
       document.removeEventListener('visibilitychange', update)
       motionPreference.removeEventListener('change', update)
     }
