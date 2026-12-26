@@ -1,0 +1,14 @@
+.bar {
+  transform: scaleX(0);
+}
+
+@supports (animation-timeline: scroll()) {
+  .bar {
+    animation: fill linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+@keyframes fill {
+  to { transform: scaleX(1); }
+}
