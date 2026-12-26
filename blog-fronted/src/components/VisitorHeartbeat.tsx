@@ -63,6 +63,8 @@ export default function VisitorHeartbeat() {
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production' || admin) return
     let timer: number | undefined
+    let paintFrame = 0
+    let sendFrame = 0
     let pageViewPending = true
     function send() {
       if (document.visibilityState !== 'visible') return
@@ -74,15 +76,23 @@ export default function VisitorHeartbeat() {
     }
     function sync() {
       window.clearInterval(timer)
+      window.cancelAnimationFrame(paintFrame)
+      window.cancelAnimationFrame(sendFrame)
       if (document.visibilityState === 'visible') {
-        send()
-        timer = window.setInterval(send, 30000)
+        paintFrame = window.requestAnimationFrame(() => {
+          sendFrame = window.requestAnimationFrame(() => {
+            send()
+            timer = window.setInterval(send, 30000)
+          })
+        })
       }
     }
     sync()
     document.addEventListener('visibilitychange', sync)
     return () => {
       window.clearInterval(timer)
+      window.cancelAnimationFrame(paintFrame)
+      window.cancelAnimationFrame(sendFrame)
       document.removeEventListener('visibilitychange', sync)
     }
   }, [admin, pathname])
