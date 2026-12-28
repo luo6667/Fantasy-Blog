@@ -2,8 +2,6 @@ import { notFound, permanentRedirect } from 'next/navigation';
 
 import Listing, { listingMetadata } from '../../Listing';
 
-export const dynamic = 'force-dynamic';
-
 type Props = { params: Promise<{ number: string }> };
 
 async function pageNumber({ params }: Props) {

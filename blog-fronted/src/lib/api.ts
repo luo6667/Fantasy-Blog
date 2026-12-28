@@ -11,7 +11,8 @@
 import axios, { AxiosError } from 'axios'
 
 import type { ContributionsData } from '@/lib/contributions'
-import { TOKEN_KEY } from '@/lib/tokenKey'
+import type { HomeArticle } from '@/lib/homeFeaturedArticles'
+import { tokenStore } from '@/lib/tokenKey'
 import type {
   AdminArticleComment,
   ArticleComment,
@@ -53,18 +54,6 @@ export class ApiError extends Error {
     this.code = code
     this.status = status
   }
-}
-
-/** JWT token 存取（服务端渲染时无 localStorage，get 做环境守卫） */
-export const tokenStore = {
-  get: (): string | null =>
-    typeof window !== 'undefined' ? localStorage.getItem(TOKEN_KEY) : null,
-  set: (token: string): void => {
-    localStorage.setItem(TOKEN_KEY, token)
-  },
-  clear: (): void => {
-    localStorage.removeItem(TOKEN_KEY)
-  },
 }
 
 interface RequestOptions {
@@ -210,6 +199,7 @@ export const openSourceApi = {
 
 /** 文章 API */
 export const articleApi = {
+  home: (signal?: AbortSignal) => request<HomeArticle[]>('/home/articles', { signal }),
   /** 分页列表，支持主标签筛选与关键字搜索 */
   list: (params?: { page?: number; pageSize?: number; tag?: string; search?: string; title?: string }) => {
     const qs = new URLSearchParams()
@@ -222,7 +212,8 @@ export const articleApi = {
     return request<PaginatedResult<ArticleListItem>>(`/articles${q ? `?${q}` : ''}`)
   },
 
-  detail: (id: string) => request<ArticleDetail>(`/articles/${encodeURIComponent(id)}`),
+  detail: (id: string, signal?: AbortSignal) =>
+    request<ArticleDetail>(`/articles/${encodeURIComponent(id)}`, { signal }),
 
   create: (input: ArticleInput) =>
     request<ArticleDetail>('/articles', { method: 'POST', body: JSON.stringify(input) }),
@@ -291,7 +282,7 @@ export const siteContentApi = {
   /** 全部内容（管理员后台用） */
   list: () => request<SiteContentItem[]>('/site-content'),
   /** 单个内容（页面渲染用） */
-  get: (key: SiteContentKey) => request<SiteContentItem>(`/site-content/${key}`),
+  get: (key: SiteContentKey, signal?: AbortSignal) => request<SiteContentItem>(`/site-content/${key}`, { signal }),
   /** 整体更新单个内容 */
   update: (key: SiteContentKey, value: SiteContentValue) =>
     request<SiteContentItem>(`/site-content/${key}`, {
@@ -310,4 +301,6 @@ export const uploadApi = {
   },
 }
 
-export const contributionApi = { get: () => request<ContributionsData>('/contributions') }
+export const contributionApi = {
+  get: (signal?: AbortSignal) => request<ContributionsData>('/contributions', { signal }),
+}

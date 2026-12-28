@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { authApi, tokenStore } from '@/lib/api';
+import { tokenStore } from '@/lib/tokenKey';
 import type { AuthUser } from '@/types/api';
 
 /**
@@ -25,20 +25,26 @@ export const useAuthStore = create<AuthState>()((set) => ({
   checking: true,
 
   refresh: async () => {
-    if (!tokenStore.get()) {
+    const token = tokenStore.get();
+    if (!token) {
       set({ user: null, checking: false });
       return;
     }
     try {
+      const { authApi } = await import('@/lib/api');
+      if (tokenStore.get() !== token) return;
       const me = await authApi.me();
-      set({ user: me, checking: false });
+      if (tokenStore.get() === token) set({ user: me, checking: false });
     } catch {
+      const currentToken = tokenStore.get();
+      if (currentToken && currentToken !== token) return;
       tokenStore.clear();
       set({ user: null, checking: false });
     }
   },
 
   login: async (username, password) => {
+    const { authApi } = await import('@/lib/api');
     const result = await authApi.login(username, password);
     tokenStore.set(result.token);
     set({ user: result.user, checking: false });

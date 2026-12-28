@@ -1,12 +1,14 @@
 import { revalidatePath } from 'next/cache';
-import { NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
+
+import { revalidatePublicContent } from '@/lib/publicContentCache';
 
 /**
  * 📘 app/api/revalidate/route.ts —— on-demand revalidation 入口（Next.js 核心能力）
  *
  * 背景：博客内容 SSG 静态化后，发文章 / 改内容不会自动反映到页面。
  * 这条链路让「发布即更新」成立：
- *   Go 写操作成功（article / siteContent）→ fetch 本接口 → revalidatePath 重建静态页
+ *   Go 写操作成功后通知本接口，清除对应的公开内容缓存和页面。
  *
  * 约定：
  * - 仅接受 POST；query 携带 `secret`（与 REVALIDATE_SECRET 环境变量比对）和
@@ -29,7 +31,8 @@ export function POST(req: NextRequest) {
   }
 
   for (const p of paths) {
-    revalidatePath(p);
+    revalidatePublicContent(p);
+    revalidatePath(p, p === '/blog/[id]' ? 'page' : undefined);
   }
   return Response.json({ revalidated: true, paths });
 }

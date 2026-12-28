@@ -15,7 +15,7 @@ import {
 import { uploadApi } from '@/lib/api';
 
 /** Markdown 预览链（unified/remark/rehype）只在切到预览时加载，不拖累编辑器首屏 */
-const MdxPreview = dynamic(() => import('./MdxPreview'), {
+const MdxPreview = dynamic(() => import('@/components/common/MarkdownPreview'), {
   ssr: false,
   loading: () => <p className="py-8 text-center text-text-muted">预览组件加载中…</p>,
 });
@@ -44,6 +44,7 @@ export default function ArticleEditor() {
 
   const [title, setTitle] = useState('');
   const [excerpt, setExcerpt] = useState('');
+  const [readingMinutes, setReadingMinutes] = useState('');
   const [content, setContent] = useState('');
   const [primaryTagId, setPrimaryTagId] = useState('');
   const [subTags, setSubTags] = useState<string[]>([]);
@@ -69,6 +70,7 @@ export default function ArticleEditor() {
     initializedIdRef.current = article.id;
     setTitle(article.title);
     setExcerpt(article.excerpt);
+    setReadingMinutes(article.readingMinutes ? String(article.readingMinutes) : '');
     setContent(article.content);
     setPrimaryTagId(article.primaryTag.id);
     setSubTags(article.subTags);
@@ -199,6 +201,7 @@ export default function ArticleEditor() {
     const input = {
       title: title.trim(),
       excerpt: excerpt.trim(),
+      readingMinutes: Number(readingMinutes),
       content,
       primaryTagId,
       subTags,
@@ -241,6 +244,19 @@ export default function ArticleEditor() {
             <label className="flex flex-col gap-1.5 text-sm">
               <span className="text-text-muted">简介 *</span>
               <input className={inputClass} value={excerpt} onChange={(e) => { setExcerpt(e.target.value); }} required maxLength={500} />
+            </label>
+
+            <label className="flex max-w-48 flex-col gap-1.5 text-sm">
+              <span className="text-text-muted">阅读时长（分钟，选填）</span>
+              <input
+                className={inputClass}
+                type="number"
+                min={1}
+                max={2147483647}
+                step={1}
+                value={readingMinutes}
+                onChange={(e) => { setReadingMinutes(e.target.value); }}
+              />
             </label>
 
             {/* 主标签（必选，来自主标签库） */}

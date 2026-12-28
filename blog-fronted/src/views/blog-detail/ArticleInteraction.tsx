@@ -12,6 +12,7 @@ import {
   useRemoveReactionMutation,
   useSetReactionMutation,
 } from '@/hooks/queries'
+import { useAuth } from '@/hooks/useAuth'
 import { useVisibleMotion } from '@/hooks/useVisibleMotion'
 import { githubCommentAuthApi } from '@/lib/api'
 import type { ReactionType } from '@/types/api'
@@ -29,11 +30,10 @@ function displayName(name: string, login: string) {
 /** 文章底部的 GitHub 表情与单层评论区。 */
 export default function ArticleInteraction({
   articleID,
-  isAdmin,
 }: {
   articleID: string
-  isAdmin: boolean
 }) {
+  const { isAdmin } = useAuth()
   const [reactionRow, animate] = useVisibleMotion<HTMLDivElement>()
   const [content, setContent] = useState('')
   const [loginFailed, setLoginFailed] = useState(false)

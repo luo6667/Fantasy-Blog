@@ -1,5 +1,3 @@
-import '@/components/common/MdxContent/mdx.css';
-
 import { useEffect, useState } from 'react';
 import rehypeSanitize from 'rehype-sanitize';
 import rehypeStringify from 'rehype-stringify';
@@ -8,19 +6,10 @@ import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
 
-/**
- * 编辑器实时预览（客户端编译 + 消毒）
- *
- * 仅用于管理端文章编辑器（未保存的 Markdown 源码无法走服务端编译），
- * 与详情页相同的安全策略：纯 Markdown 解析 + rehype-sanitize 白名单消毒。
- * 该组件只在编辑器 chunk 内被引用，访客端不会下载编译库。
- */
-interface MdxPreviewProps {
-  /** 编辑中的 Markdown 源码 */
-  mdx: string;
-}
+import MdxContent from './MdxContent';
 
-export default function MdxPreview({ mdx }: MdxPreviewProps) {
+/** 在客户端按需解析并消毒 Markdown，供编辑器预览及问题答案使用。 */
+export default function MarkdownPreview({ mdx }: { mdx: string }) {
   const [html, setHtml] = useState('');
   const [error, setError] = useState('');
 
@@ -48,5 +37,5 @@ export default function MdxPreview({ mdx }: MdxPreviewProps) {
   if (error) {
     return <p className="text-sm text-red-500">正文渲染失败：{error}</p>;
   }
-  return <div className="mdx-content" dangerouslySetInnerHTML={{ __html: html }} />;
+  return <MdxContent html={html} />;
 }

@@ -1,8 +1,10 @@
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 
+import QueryProvider from '@/components/providers/QueryProvider';
 import StructuredData from '@/components/StructuredData';
-import { articleApi, tagApi } from '@/lib/api';
 import { BLOG_PAGE_SIZE, blogPath } from '@/lib/blogPages';
+import { getBlogArticles, getBlogTags } from '@/lib/publicContentCache';
 import { absoluteSiteUrl, blogMetadata, website } from '@/lib/seo';
 import BlogView from '@/views/blog';
 
@@ -16,9 +18,10 @@ export function listingMetadata(page: number) {
 }
 
 export default async function Listing({ page }: { page: number }) {
+  await connection();
   const [articles, tags] = await Promise.all([
-    articleApi.list({ page, pageSize: BLOG_PAGE_SIZE }),
-    tagApi.list().catch(() => null),
+    getBlogArticles(page),
+    getBlogTags().catch(() => null),
   ]);
   if (page > 1 && !articles.list.length) notFound();
 
@@ -40,7 +43,9 @@ export default async function Listing({ page }: { page: number }) {
   return (
     <>
       <StructuredData data={data} />
-      <BlogView initialArticles={articles} initialTags={tags} />
+      <QueryProvider>
+        <BlogView initialArticles={articles} initialTags={tags} />
+      </QueryProvider>
     </>
   );
 }

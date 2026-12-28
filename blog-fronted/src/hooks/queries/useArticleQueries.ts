@@ -9,16 +9,14 @@ import {
 import { articleApi } from '@/lib/api';
 import { BLOG_PAGE_SIZE } from '@/lib/blogPages';
 import { articleKeys, tagKeys } from '@/lib/queryKeys';
-import type { ArticleDetail, ArticleInput, ArticleListItem, PaginatedResult } from '@/types/api';
+import type { ArticleInput, ArticleListItem, PaginatedResult } from '@/types/api';
 
 /**
  * 📘 hooks/queries/useArticleQueries.ts —— 文章查询/变更 Hooks（技术栈：TanStack Query）
  *
  * 博客列表页、详情页、管理页、编辑器共用的数据层：
  * - 列表查询 key 统一，管理页与博客页共享 pageSize=50 的同一份缓存；
- * - 详情 key 统一，详情页与编辑器（编辑模式）共享缓存；
- * - SSG 预渲染：列表/详情的初始数据由 page.tsx 服务端取数后经 props 注入，
- *   用 placeholderData 预填——首屏直出、不发请求；
+ * - 博客列表复用服务端传入的首批数据，编辑器按文章 ID 读取编辑所需的正文；
  * - 增删改走 useMutation，成功后 invalidateQueries 相关 key，页面自动刷新。
  */
 
@@ -32,7 +30,7 @@ export function useArticleListQuery(tag: string | null = null, search = '') {
 }
 
 /**
- * 博客列表「加载更多」分页（每页 10 篇）
+ * 博客列表「加载更多」分页（每页 BLOG_PAGE_SIZE 篇）
  *
  * 独立 queryKey（...'infinite' 后缀），与 50 篇的管理页列表缓存互不干扰；
  * 删除/更新文章后仍会被 ['articles'] 前缀失效统一刷新。
@@ -40,18 +38,18 @@ export function useArticleListQuery(tag: string | null = null, search = '') {
  */
 export function useArticleListInfiniteQuery(
   tag: string | null = null,
-  search = '',
+  title = '',
   initialData?: PaginatedResult<ArticleListItem> | null,
 ) {
   const first = initialData?.page ?? 1;
   return useInfiniteQuery({
-    queryKey: [...articleKeys.list(tag), 'search', search, 'infinite', first],
+    queryKey: [...articleKeys.list(tag), 'title', title, 'infinite', first, BLOG_PAGE_SIZE],
     queryFn: ({ pageParam }: { pageParam: number }) =>
       articleApi.list({
         page: pageParam,
         pageSize: BLOG_PAGE_SIZE,
         tag: tag ?? undefined,
-        search: search || undefined,
+        title: title || undefined,
       }),
     initialPageParam: first,
     getNextPageParam: (last) =>
@@ -61,13 +59,12 @@ export function useArticleListInfiniteQuery(
   });
 }
 
-/** 文章详情（id 为空时禁用请求；initialData 为 SSG 预渲染的正文，命中后首屏直出） */
-export function useArticleDetailQuery(id: string | undefined, initialData?: ArticleDetail | null) {
+/** 编辑器文章详情（id 为空时禁用请求） */
+export function useArticleDetailQuery(id: string | undefined) {
   return useQuery({
     queryKey: articleKeys.detail(id ?? ''),
     queryFn: () => articleApi.detail(id as string),
     enabled: Boolean(id),
-    placeholderData: initialData ?? undefined,
     staleTime: 300_000,
   });
 }
