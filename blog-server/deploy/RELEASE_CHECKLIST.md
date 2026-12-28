@@ -1,7 +1,7 @@
 # 发布与回滚清单（Go 后端）
 
 > 适用于「Next.js + Go 后端」的 Linux 单机部署。
-> 迁移 SQL 与数据核对见 `migrations/0001_blog_redesign_checklist.md`。
+> 旧版数据库迁移与数据核对见[迁移核对表](../../docs/archive/0001_blog_redesign_checklist.md)。
 
 ## 0. 发布前
 

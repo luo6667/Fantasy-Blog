@@ -15,7 +15,7 @@
 | 文章 | 列表（分页 / 主标签筛选 / 搜索）、详情、创建、更新、删除（管理员） |
 | 主标签 | 列表（含文章数）、创建、改名、删除（仍被文章引用时 409） |
 | 子标签 | 文章内的自由字符串数组：自动 trim、去空、去重，不建表、不单独管理 |
-| 站点内容 | `site-content/{key}` 六块 JSON：education/skills/resumeProjects/evaluation/homeProjects/plan |
+| 站点内容 | `site-content/{key}`：education / skills / internships / resumeProjects / homeProjects / homeFeaturedArticles / plan |
 | 上传 | 单图 ≤5MB，JPEG/PNG/WebP/GIF 魔数校验，落盘 `UPLOAD_DIR`，URL `/uploads/<file>` |
 | 按需刷新 | 文章 / 标签 / 站点内容变更后请求 Next.js `/api/revalidate`（失败只记日志） |
 
@@ -91,7 +91,7 @@ go run ./cmd/server
   余项迁为子标签（自动补建同名主标签，空标签归「未分类」），删除旧列与
   `users/comments/notifications/ai_configs`。
 - `0005_github_comments.sql`：新增 GitHub 评论者、单层评论和单选文章表情表；文章删除时级联清理互动数据。
-- 执行前先备份并核对 `migrations/0001_blog_redesign_checklist.md`；生产禁止 AutoMigrate。
+- 执行前先备份并核对[旧版数据库迁移核对表](../docs/archive/0001_blog_redesign_checklist.md)。生产环境禁止 AutoMigrate。
 - 回滚：`mysql <db> < backups/<timestamp>-pre-redesign.sql`（备份已在 `.gitignore`）。
 
 ## 测试

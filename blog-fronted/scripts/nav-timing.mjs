@@ -26,7 +26,7 @@ try {
   await new Promise((resolve) => setTimeout(resolve, 800));
 
   const rows = [];
-  for (const label of ['博客', '规划', '简历', '关于', '首页']) {
+  for (const label of ['博客', '规划', '关于', '首页']) {
     const started = Date.now();
     const handle = await page.evaluateHandle(
       (text) =>

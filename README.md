@@ -28,7 +28,7 @@
 
 | 端 | 技术 |
 |---|---|
-| 前端 | Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · React Query · zustand · motion · zod |
+| 前端 | Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · React Query · zustand · motion |
 | 后端 | Go 1.27 · Gin · GORM · MySQL 8 · JWT · bcrypt · goldmark |
 | 内容模型 | 管理员专用认证 · 文章（1 主标签 + 自由子标签）· 站点内容 JSON · 图片上传 |
 | 其他 | 按需刷新 (Next.js revalidate) · Markdown 渲染与净化 |
@@ -113,9 +113,11 @@ go run ./cmd/server seed-admin   # 创建或重置管理员，密码读 ADMIN_IN
 
 ## 部署
 
-宝塔面板 + HTTPS 的完整步骤见 **[DEPLOY-BAOTA.md](./DEPLOY-BAOTA.md)**；自动发布由 `.github/workflows/deploy.yml` 完成（前端在 CI 构建 standalone，服务器只跑产物）。
+自动发布由 [GitHub Actions 工作流](.github/workflows/deploy.yml) 完成。前端在 CI 构建 standalone，服务器运行构建产物。手动发布和回滚见 [Go 后端发布清单](blog-server/deploy/RELEASE_CHECKLIST.md)。
 仓库同时提供 `deploy/deploy.sh`（发布/回滚/健康检查）、`deploy/ecosystem.config.cjs`（PM2）
 与 `deploy/nginx-blog.conf.example`（Nginx 反代与缓存策略）。
+
+历史资料包括[访客统计设计](docs/archive/visitor-stats-spec.md)、[SEO 发布记录](docs/archive/SEO-DEPLOY.md)和[旧版数据库迁移核对表](docs/archive/0001_blog_redesign_checklist.md)。
 
 ## 目录说明与约定
 
