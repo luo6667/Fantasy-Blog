@@ -89,6 +89,7 @@ func (a *App) Router() *gin.Engine {
 	api.GET("/auth/github/me", a.CommentAuth.Require(), wrap(a.githubMe))
 	api.POST("/auth/github/logout", wrap(a.githubLogout))
 
+	api.GET("/home/articles", wrap(a.homeArticles))
 	api.GET("/articles", wrap(a.listArticles))
 	api.GET("/articles/:id", wrap(a.articleDetail))
 	api.POST("/articles", a.Auth.RequireAdmin(), wrap(a.createArticle))

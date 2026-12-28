@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"blog-server/internal/httpx"
 	"blog-server/internal/model"
@@ -21,7 +22,6 @@ var SiteContentKeys = []string{
 	"skills",
 	"internships",
 	"resumeProjects",
-	"evaluation",
 	"homeProjects",
 	"homeFeaturedArticles",
 	"plan",
@@ -111,8 +111,17 @@ func ListSiteContents(db *gorm.DB) ([]SiteContentItem, error) {
 		return nil, err
 	}
 	items := make([]SiteContentItem, 0, len(docs))
+	now := time.Now()
 	for i := range docs {
-		items = append(items, siteContentItem(&docs[i]))
+		item := siteContentItem(&docs[i])
+		if item.Key == "plan" {
+			value, _, err := normalizePlanContent(item.Value, now, false)
+			if err != nil {
+				return nil, err
+			}
+			item.Value = value
+		}
+		items = append(items, item)
 	}
 	return items, nil
 }
@@ -143,10 +152,12 @@ func GetSiteContent(db *gorm.DB, key string) (*SiteContentItem, error) {
 func SiteContentRevalidatePaths(key string) []string {
 	switch key {
 	case "plan":
-		return []string{"/plan"}
-	case "education", "skills", "internships", "resumeProjects", "evaluation":
-		return []string{"/resume"}
-	case "homeProjects", "homeFeaturedArticles":
+		return []string{"/plan", "/home"}
+	case "education", "skills", "internships", "resumeProjects":
+		return []string{"/about"}
+	case "homeProjects":
+		return []string{"/home", "/about"}
+	case "homeFeaturedArticles":
 		return []string{"/home"}
 	default:
 		return nil
@@ -156,24 +167,45 @@ func SiteContentRevalidatePaths(key string) []string {
 // UpdateSiteContent 整体替换某 key 的 value 并触发静态页重建。
 func UpdateSiteContent(db *gorm.DB, key string, value json.RawMessage) (*SiteContentItem, error) {
 	var doc model.SiteContent
-	err := db.Where("`key` = ?", key).Take(&doc).Error
-	now := time.Now()
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		doc = model.SiteContent{ID: NewID(), Key: key, Value: model.JSONValue(value), UpdatedAt: now}
-		if err := db.Create(&doc).Error; err != nil {
-			return nil, err
-		}
-	} else if err != nil {
-		return nil, err
+	save := func(tx *gorm.DB) error { return saveSiteContent(tx, &doc, key, value) }
+	var err error
+	if key == "plan" {
+		err = db.Transaction(save)
 	} else {
-		doc.Value = model.JSONValue(value)
-		doc.UpdatedAt = now
-		if err := db.Save(&doc).Error; err != nil {
-			return nil, err
-		}
+		err = save(db)
+	}
+	if err != nil {
+		return nil, err
 	}
 	item := siteContentItem(&doc)
 	// 写入成功后异步重建对应静态页；失败仅告警，不回滚已提交的数据库变更。
 	triggerRevalidate(SiteContentRevalidatePaths(key))
 	return &item, nil
+}
+
+func saveSiteContent(db *gorm.DB, doc *model.SiteContent, key string, value json.RawMessage) error {
+	query := db.Where("`key` = ?", key)
+	if key == "plan" {
+		// 清理任务读取同一行时持有行锁，避免覆盖同时保存的规划。
+		query = query.Clauses(clause.Locking{Strength: "UPDATE"})
+	}
+	err := query.Take(doc).Error
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+	now := time.Now()
+	if key == "plan" {
+		normalized, _, normalizeErr := normalizePlanContent(value, now, false)
+		if normalizeErr != nil {
+			return normalizeErr
+		}
+		value = normalized
+	}
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		*doc = model.SiteContent{ID: NewID(), Key: key, Value: model.JSONValue(value), UpdatedAt: now}
+		return db.Create(doc).Error
+	}
+	doc.Value = model.JSONValue(value)
+	doc.UpdatedAt = now
+	return db.Save(doc).Error
 }

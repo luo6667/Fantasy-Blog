@@ -10,13 +10,12 @@ func TestSiteContentRevalidatePaths(t *testing.T) {
 		key  string
 		want []string
 	}{
-		{"plan", []string{"/plan"}},
-		{"education", []string{"/resume"}},
-		{"skills", []string{"/resume"}},
-		{"internships", []string{"/resume"}},
-		{"resumeProjects", []string{"/resume"}},
-		{"evaluation", []string{"/resume"}},
-		{"homeProjects", []string{"/home"}},
+		{"plan", []string{"/plan", "/home"}},
+		{"education", []string{"/about"}},
+		{"skills", []string{"/about"}},
+		{"internships", []string{"/about"}},
+		{"resumeProjects", []string{"/about"}},
+		{"homeProjects", []string{"/home", "/about"}},
 		{"unknown", nil},
 	}
 	for _, c := range cases {
@@ -38,10 +37,10 @@ func TestEverySiteContentKeyHasRevalidatePath(t *testing.T) {
 
 // 不同 key 更新的路径互不影响，避免重复重建无关页面。
 func TestSiteContentRevalidatePathsAreScoped(t *testing.T) {
-	if got := SiteContentRevalidatePaths("homeProjects"); !reflect.DeepEqual(got, []string{"/home"}) {
-		t.Fatalf("homeProjects: got %v", got)
+	if got := SiteContentRevalidatePaths("homeFeaturedArticles"); !reflect.DeepEqual(got, []string{"/home"}) {
+		t.Fatalf("homeFeaturedArticles: got %v", got)
 	}
-	if got := SiteContentRevalidatePaths("plan"); !reflect.DeepEqual(got, []string{"/plan"}) {
+	if got := SiteContentRevalidatePaths("plan"); !reflect.DeepEqual(got, []string{"/plan", "/home"}) {
 		t.Fatalf("plan: got %v", got)
 	}
 }

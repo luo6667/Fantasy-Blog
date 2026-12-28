@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -39,11 +40,19 @@ func testConfig(t *testing.T) *config.Config {
 	if pass == "" {
 		pass = "1234"
 	}
+	port := 3306
+	if value := os.Getenv("MYSQL_TEST_PORT"); value != "" {
+		var err error
+		port, err = strconv.Atoi(value)
+		if err != nil || port < 1 || port > 65535 {
+			t.Fatalf("invalid MYSQL_TEST_PORT: %q", value)
+		}
+	}
 	return &config.Config{
 		NodeEnv:       "test",
 		Port:          0,
 		MySQLHost:     "127.0.0.1",
-		MySQLPort:     3306,
+		MySQLPort:     port,
 		MySQLUser:     "root",
 		MySQLPass:     pass,
 		MySQLDB:       testDB,
@@ -677,6 +686,53 @@ func TestSiteContentFeaturedRoundTrip(t *testing.T) {
 	}
 	if item.Value[0].Featured || !item.Value[1].Featured {
 		t.Fatalf("featured 未按保存值回读: %+v", item.Value)
+	}
+}
+
+func TestHomeArticlesKeepFeaturedOrderAndFillDeletedEntries(t *testing.T) {
+	db := resetTestDB(t, testConfig(t))
+	c := newClient(t, db)
+	defer c.srv.Close()
+
+	tag, err := service.CreateTag(db, "Home")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := make([]string, 4)
+	for i := range ids {
+		post, err := service.CreateArticle(db, service.CreateArticleInput{
+			Title: fmt.Sprintf("Article %d", i), Content: "A full article body", PrimaryTagID: tag.ID,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids[i] = post.ID
+		if err := db.Model(&model.Article{}).Where("id = ?", post.ID).
+			UpdateColumn("createdAt", time.Date(2025, time.January, i+1, 0, 0, 0, 0, time.UTC)).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	token := c.login()
+	status, env := c.do(http.MethodPut, "/api/site-content/homeFeaturedArticles", token, map[string]any{
+		"value": []string{ids[1], ids[0], ids[2]},
+	})
+	if status != http.StatusOK || env.Code != 0 {
+		t.Fatalf("save featured: status=%d msg=%s", status, env.Msg)
+	}
+	status, env = c.do(http.MethodDelete, "/api/articles/"+ids[2], token, nil)
+	if status != http.StatusOK || env.Code != 0 {
+		t.Fatalf("delete featured article: status=%d msg=%s", status, env.Msg)
+	}
+	status, env = c.do(http.MethodGet, "/api/home/articles", "", nil)
+	var cards []service.HomeArticle
+	if status != http.StatusOK || env.Code != 0 || json.Unmarshal(env.Data, &cards) != nil {
+		t.Fatalf("get home articles: status=%d body=%s", status, env.Data)
+	}
+	if len(cards) != 3 || cards[0].ID != ids[1] || cards[1].ID != ids[0] || cards[2].ID != ids[3] {
+		t.Fatalf("unexpected home order: %+v", cards)
+	}
+	if cards[0].PrimaryTag.Name != tag.Name || bytes.Contains(env.Data, []byte("A full article body")) {
+		t.Fatalf("expected only the card data: %s", env.Data)
 	}
 }
 

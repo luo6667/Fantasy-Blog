@@ -4,7 +4,10 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"net/url"
+	"path"
 	"strings"
+	"time"
 	"unicode/utf16"
 
 	"github.com/gin-gonic/gin"
@@ -24,9 +27,11 @@ type educationItem struct {
 }
 
 type resumeProjectItem struct {
-	Title string   `json:"title"`
-	Meta  string   `json:"meta"`
-	Desc  []string `json:"desc"`
+	Title   string   `json:"title"`
+	Meta    string   `json:"meta"`
+	Summary *string  `json:"summary,omitempty"`
+	Cover   *string  `json:"cover,omitempty"`
+	Desc    []string `json:"desc"`
 }
 
 type internshipItem struct {
@@ -51,29 +56,6 @@ type homeProjectItem struct {
 	Order     int      `json:"order,omitempty"`
 }
 
-type planGoal struct {
-	ID     string `json:"id"`
-	Title  string `json:"title"`
-	Desc   string `json:"desc"`
-	Status string `json:"status"`
-}
-
-type planStage struct {
-	ID      string     `json:"id"`
-	Order   int        `json:"order"`
-	Title   string     `json:"title"`
-	Summary string     `json:"summary"`
-	Goals   []planGoal `json:"goals"`
-	// Current 由后台手动指定当前阶段；缺省或 false 时按子目标推进状态自动推导。
-	Current bool `json:"current,omitempty"`
-}
-
-type planContent struct {
-	Title   string      `json:"title"`
-	Summary string      `json:"summary"`
-	Stages  []planStage `json:"stages"`
-}
-
 // zlen 返回 zod 口径的字符串长度。
 func zlen(s string) int { return len(utf16.Encode([]rune(s))) }
 
@@ -81,6 +63,10 @@ const defaultTooLong = "String must contain at most %d character(s)"
 
 // validateSiteContent 按 key 校验并规范化 value。
 func validateSiteContent(key string, raw json.RawMessage) (json.RawMessage, error) {
+	return validateSiteContentAt(key, raw, time.Now())
+}
+
+func validateSiteContentAt(key string, raw json.RawMessage, now time.Time) (json.RawMessage, error) {
 	var issues []httpx.Issue
 	add := func(index int, msg string) {
 		issues = append(issues, httpx.Issue{Path: fmt.Sprintf("%d", index), Message: msg})
@@ -193,6 +179,20 @@ func validateSiteContent(key string, raw json.RawMessage) (json.RawMessage, erro
 			if zlen(it.Meta) > 256 {
 				add(i, "meta 最多 256 字")
 			}
+			if it.Summary != nil {
+				*it.Summary = strings.TrimSpace(*it.Summary)
+				if zlen(*it.Summary) > 500 {
+					add(i, "项目简介最多 500 字")
+				}
+			}
+			if it.Cover != nil {
+				*it.Cover = strings.TrimSpace(*it.Cover)
+				if zlen(*it.Cover) > 500 {
+					add(i, "封面链接最长 500 字")
+				} else if *it.Cover != "" && !validResumeCover(*it.Cover) {
+					add(i, "封面需为 WebP 图片地址或上传路径")
+				}
+			}
 			if len(it.Desc) == 0 {
 				add(i, "至少一段描述")
 			} else if len(it.Desc) > 50 {
@@ -208,19 +208,6 @@ func validateSiteContent(key string, raw json.RawMessage) (json.RawMessage, erro
 			}
 		}
 		out = items
-	case "evaluation":
-		var s string
-		if err := json.Unmarshal(raw, &s); err != nil {
-			return nil, httpx.BadRequest("Invalid input")
-		}
-		s = strings.TrimSpace(s)
-		if s == "" {
-			return nil, httpx.BadRequest("内容不能为空")
-		}
-		if zlen(s) > 2000 {
-			return nil, httpx.BadRequest("最多 2000 字")
-		}
-		out = s
 	case "homeProjects":
 		var items []homeProjectItem
 		if err := json.Unmarshal(raw, &items); err != nil {
@@ -299,12 +286,12 @@ func validateSiteContent(key string, raw json.RawMessage) (json.RawMessage, erro
 			}
 			it.Tags = dedupeStrings(it.Tags)
 		}
-		if featured > 4 {
-			return nil, httpx.BadRequest("精选项目最多 4 个")
+		if featured > 3 {
+			return nil, httpx.BadRequest("精选项目最多 3 个")
 		}
 		out = items
 	case "plan":
-		var content planContent
+		var content service.PlanContent
 		if err := json.Unmarshal(raw, &content); err != nil {
 			return nil, httpx.BadRequest("Invalid input")
 		}
@@ -318,6 +305,18 @@ func validateSiteContent(key string, raw json.RawMessage) (json.RawMessage, erro
 		}
 		if len(content.Stages) > 12 {
 			return nil, httpx.BadRequest("最多 12 个阶段性目标")
+		}
+		if content.Stages == nil {
+			content.Stages = []service.PlanStage{}
+		}
+		currentWeek := service.PlanWeekStart(now).Format(time.DateOnly)
+		weeklyGoals, err := normalizeWeeklyGoals(content.WeeklyGoals, currentWeek)
+		if err != nil {
+			return nil, httpx.BadRequest(err.Error())
+		}
+		content.WeeklyGoals = weeklyGoals
+		if err := normalizePlanQuestions(content.Questions); err != nil {
+			return nil, httpx.BadRequest(err.Error())
 		}
 		usedOrders := make(map[int]struct{}, len(content.Stages))
 		usedStageIDs := make(map[string]struct{}, len(content.Stages))
@@ -381,6 +380,9 @@ func validateSiteContent(key string, raw json.RawMessage) (json.RawMessage, erro
 					issues = append(issues, httpx.Issue{Path: fmt.Sprintf("plan:%d:%d", i, j), Message: "状态只能是 planned / active / done"})
 				}
 			}
+			if err := normalizePlanStageExtras(stage, currentWeek); err != nil {
+				add(i, err.Error())
+			}
 		}
 		out = content
 	default:
@@ -431,9 +433,91 @@ func validPlanStatus(s string) bool {
 	return s == "planned" || s == "active" || s == "done"
 }
 
+func normalizeWeeklyGoals(goals []service.PlanWeeklyGoal, currentWeek string) ([]service.PlanWeeklyGoal, error) {
+	weeklyIDs := make(map[string]bool, len(goals))
+	kept := goals[:0]
+	for _, goal := range goals {
+		week, err := time.Parse(time.DateOnly, goal.Week)
+		if err != nil || week.Weekday() != time.Monday {
+			return nil, fmt.Errorf("周目标日期必须为周一（YYYY-MM-DD）")
+		}
+		if goal.Week < currentWeek {
+			continue
+		}
+		goal.ID = strings.TrimSpace(goal.ID)
+		goal.Title = strings.TrimSpace(goal.Title)
+		if goal.ID == "" || zlen(goal.ID) > 64 || weeklyIDs[goal.ID] {
+			return nil, fmt.Errorf("周目标标识无效或重复")
+		}
+		weeklyIDs[goal.ID] = true
+		if goal.Title == "" || zlen(goal.Title) > 64 {
+			return nil, fmt.Errorf("周目标标题不能为空且最多 64 字")
+		}
+		kept = append(kept, goal)
+	}
+	return kept, nil
+}
+
+func normalizePlanStageExtras(stage *service.PlanStage, currentWeek string) error {
+	weeklyGoals, err := normalizeWeeklyGoals(stage.WeeklyGoals, currentWeek)
+	if err != nil {
+		return err
+	}
+	stage.WeeklyGoals = weeklyGoals
+	articleIDs := make(map[string]bool, len(stage.ArticleIDs))
+	for _, id := range stage.ArticleIDs {
+		if _, err := hex.DecodeString(id); len(id) != 24 || err != nil || id != strings.ToLower(id) || articleIDs[id] {
+			return fmt.Errorf("关联文章 ID 无效或重复")
+		}
+		articleIDs[id] = true
+	}
+
+	return normalizePlanQuestions(stage.Questions)
+}
+
+func normalizePlanQuestions(questions []service.PlanQuestion) error {
+	questionIDs := make(map[string]bool, len(questions))
+	for i := range questions {
+		question := &questions[i]
+		question.ID = strings.TrimSpace(question.ID)
+		question.Title = strings.TrimSpace(question.Title)
+		question.NextStep = strings.TrimSpace(question.NextStep)
+		switch question.Category {
+		case "", "frontend", "backend", "database", "http", "ai-agent":
+		default:
+			return fmt.Errorf("问题分类须为前端、后端、数据库、HTTP 或 AI Agent")
+		}
+		if strings.TrimSpace(question.Answer) == "" {
+			question.Answer = ""
+		}
+		if question.ID == "" || zlen(question.ID) > 64 || questionIDs[question.ID] {
+			return fmt.Errorf("问题标识无效或重复")
+		}
+		questionIDs[question.ID] = true
+		if question.Title == "" || zlen(question.Title) > 64 || zlen(question.NextStep) > 400 {
+			return fmt.Errorf("问题标题不能为空且最多 64 字，下一步最多 400 字")
+		}
+		if question.Status != "research" && question.Status != "active" && question.Status != "resolved" {
+			return fmt.Errorf("问题状态只能是待研究、进行中或已解决")
+		}
+	}
+	return nil
+}
+
 func hasURLPrefix(s string) bool {
 	lower := strings.ToLower(s)
 	return strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") || strings.HasPrefix(s, "git@")
+}
+
+func validResumeCover(cover string) bool {
+	u, err := url.Parse(cover)
+	if err != nil || !strings.EqualFold(path.Ext(u.Path), ".webp") {
+		return false
+	}
+	if u.IsAbs() {
+		return (u.Scheme == "https" || u.Scheme == "http") && u.Hostname() != "" && u.User == nil
+	}
+	return strings.HasPrefix(cover, "/uploads/") || strings.HasPrefix(cover, "/images/")
 }
 
 type siteContentRequest struct {
@@ -452,9 +536,16 @@ func (a *App) listSiteContents(c *gin.Context) error {
 
 // getSiteContent 单个站点内容（公开）。
 func (a *App) getSiteContent(c *gin.Context) error {
-	item, err := service.GetSiteContent(a.DB, c.Param("key"))
+	key := c.Param("key")
+	item, err := service.GetSiteContent(a.DB, key)
 	if err != nil {
 		return err
+	}
+	if key == "plan" {
+		item.Value, err = service.PublicPlanForWeek(item.Value, time.Now())
+		if err != nil {
+			return err
+		}
 	}
 	httpx.Success(c, item)
 	return nil

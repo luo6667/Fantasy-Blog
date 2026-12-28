@@ -2,6 +2,7 @@ package service
 
 import (
 	"blog-server/internal/searchpush"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -67,6 +68,76 @@ const articleListColumns = "articles.id, articles.title, articles.excerpt, artic
 	"articles.primaryTagId, articles.subTags, articles.readingMinutes, articles.createdAt, articles.updatedAt, tags.name AS tagName"
 
 const articleDetailColumns = articleListColumns + ", articles.content, articles.contentHtml"
+
+const homeArticleLimit = 3
+const homeArticleColumns = "articles.id, articles.title, articles.cover, articles.primaryTagId, articles.createdAt, tags.name AS tagName"
+
+type HomeArticle struct {
+	ID         string     `json:"id"`
+	Title      string     `json:"title"`
+	Date       string     `json:"date"`
+	PrimaryTag PrimaryTag `json:"primaryTag"`
+	Cover      string     `json:"cover,omitempty"`
+}
+
+// HomeArticles keeps the configured order and fills vacancies with the latest articles.
+func HomeArticles(db *gorm.DB) ([]HomeArticle, error) {
+	var config model.SiteContent
+	err := db.Select("value").Where("`key` = ?", "homeFeaturedArticles").Take(&config).Error
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, err
+	}
+	var configured []any
+	if json.Unmarshal(config.Value, &configured) != nil {
+		configured = nil
+	}
+	ids := make([]string, 0, homeArticleLimit)
+	for _, value := range configured {
+		id, ok := value.(string)
+		if ok && !slices.Contains(ids, id) {
+			ids = append(ids, id)
+			if len(ids) == homeArticleLimit {
+				break
+			}
+		}
+	}
+
+	toHomeArticle := func(row articleRow) HomeArticle {
+		return HomeArticle{
+			ID: row.ID, Title: row.Title, Date: httpx.Date(row.CreatedAt), Cover: row.Cover,
+			PrimaryTag: PrimaryTag{ID: row.PrimaryTagID, Name: row.TagName},
+		}
+	}
+	articles := make([]HomeArticle, 0, homeArticleLimit)
+	if len(ids) > 0 {
+		var selected []articleRow
+		if err := baseArticleQuery(db).Select(homeArticleColumns).Where("articles.id IN ?", ids).Scan(&selected).Error; err != nil {
+			return nil, err
+		}
+		for _, id := range ids {
+			for _, row := range selected {
+				if row.ID == id {
+					articles = append(articles, toHomeArticle(row))
+					break
+				}
+			}
+		}
+	}
+	if remaining := homeArticleLimit - len(articles); remaining > 0 {
+		query := baseArticleQuery(db).Select(homeArticleColumns)
+		if len(ids) > 0 {
+			query = query.Where("articles.id NOT IN ?", ids)
+		}
+		var latest []articleRow
+		if err := query.Order("articles.createdAt DESC, articles.id ASC").Limit(remaining).Scan(&latest).Error; err != nil {
+			return nil, err
+		}
+		for _, row := range latest {
+			articles = append(articles, toHomeArticle(row))
+		}
+	}
+	return articles, nil
+}
 
 func toListItem(a *articleRow) ArticleListItem {
 	subs := []string(a.SubTags)

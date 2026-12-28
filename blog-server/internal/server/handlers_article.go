@@ -150,6 +150,15 @@ func (a *App) listArticles(c *gin.Context) error {
 	return nil
 }
 
+func (a *App) homeArticles(c *gin.Context) error {
+	articles, err := service.HomeArticles(a.DB.WithContext(c.Request.Context()))
+	if err != nil {
+		return err
+	}
+	httpx.Success(c, articles)
+	return nil
+}
+
 // articleDetail 文章详情。
 func (a *App) articleDetail(c *gin.Context) error {
 	detail, err := service.GetArticle(a.DB, c.Param("id"))
