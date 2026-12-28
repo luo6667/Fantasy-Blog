@@ -7,22 +7,27 @@
       0.9985, 0.9984, 0.9987, 0.9992, 0.9996, 0.9998, 1
     ) both;
   }
+
+  .glow {
+    animation: breathe 3.5s ease-in-out infinite;
+  }
+
+  .ring {
+    animation: breathe 3.5s 0.4s ease-in-out infinite;
+    --pulse-scale: 1.08;
+  }
 }
 
 @keyframes enter {
   from {
-    opacity: 0;
-    transform: scale(0) rotate(-15deg);
+    transform: scale(0.85) rotate(-10deg);
   }
-  to {
-    opacity: 1;
-    transform: scale(1) rotate(0);
-  }
+  to { transform: scale(1) rotate(0); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .content > :is(p, h1) {
-    animation: rise 600ms cubic-bezier(.19, .75, .26, 1) both, fade 200ms ease-out both;
+    animation: rise 600ms cubic-bezier(.19, .75, .26, 1) both;
     animation-delay: 20ms;
   }
 
@@ -40,7 +45,7 @@
   to { transform: translateY(0); }
 }
 
-@keyframes fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
+@keyframes breathe {
+  0%, 100% { transform: scale(1); opacity: 0.3; }
+  50% { transform: scale(var(--pulse-scale, 1.2)); opacity: 0.55; }
 }

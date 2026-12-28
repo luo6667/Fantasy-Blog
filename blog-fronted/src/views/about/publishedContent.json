@@ -1,0 +1,109 @@
+{
+  "education": [
+    {
+      "desc": "主修课程：数据结构、计算机组成原理、操作系统、计算机网络、Web开发技术",
+      "year": "2024.9 – 至今",
+      "title": "软件工程",
+      "school": "广东财经大学"
+    }
+  ],
+  "internships": [],
+  "resumeProjects": [
+    {
+      "desc": [
+        "实现多方式数据导入：内置 3 个预标注舆情场景(1300+条)/ 粘贴 / CSV / URL 定时抓取四种来源，CSV支持中英文表头与情感列别名自适应，外部 ID → 显式字段全重合两级去重，杜绝重复数据污染告警与统计",
+        "设计批量分析引擎：8 条/批调用大模型（请求数降为 1/8）、6 个 worker 并发限流，断点续跑 + 批量失败自动降级单条重试，支持暂停/恢复/取消，进度经 WebSocket 实时推送",
+        "搭建 ECharts 实时监控大盘：情感环形图 / 按天趋势 / 热门主题 / 关键词词云四图联动，支持主题钻取与近 7天时段对比，统一封装初始化/自适应缩放/销毁",
+        "实现智能告警引擎：负面率 / 评论量 / 敏感关键词三类规则 + 滑动窗口 Z-score 异常检测（|z|≥2 触发，基线排除当前值）+ 60s冷却防抖，异常秒级弹窗",
+        "封装 socket.io 实时链路：断线自动重连并重新订阅，配合 1-20 倍速评论模拟器按时间轴回放，负面激增时告警弹窗即时弹出",
+        "基于 fetch + ReadableStream 解析 SSE 流式响应，落地五段式 AI 舆情周报逐字渲染、随时可中断，一键导出 Markdown"
+      ],
+      "meta": "Vue3 · TypeScript · Gin · Gorm · MySQL · Redis · Web Worker · ECharts · OpenAPI",
+      "title": "AI 评论分析与舆情监控平台"
+    },
+    {
+      "desc": [
+        "内容页采用 SSG + ISR 混合渲染，正文构建时预渲染进 HTML 实现首屏直出，访问走静态资源、降低后端请求压力；配合 on-demand\nrevalidate 实现发文章即更新",
+        "开发 MDX 编辑器：选区语法包裹、图片上传即插、实时预览，文章由服务端编译消毒后渲染，兼顾性能与存储型 XSS 防护",
+        "落地一键总结、划词解释、多轮追问三个 AI 交互：划词取词、会话上下文拼接，流式回答随时中断，降低长文阅读成本",
+        "实现嵌套评论与点赞：评论按 parentId 组织无限层级并自动折叠，点赞经事务 + 行锁保证原子切换，前端乐观更新即时反馈",
+        "设计 JWT 双角色认证：token 校验回查数据库支持吊销，配合 bcrypt 哈希与敏感字段脱敏，支撑登录态与权限路由"
+      ],
+      "meta": "React · TypeScript · Next.js · Gin · Gorm · MySQL · MDX · OpenAPI",
+      "title": "Personal Blog"
+    }
+  ],
+  "homeProjects": [
+    {
+      "desc": "AI 评论分析与舆情监控平台 —— 导入用户评论，AI 批量分析情感/主题/关键词，可视化监控并自动告警、生成周报",
+      "link": "https://github.com/luo6667/InsightScope-vue3",
+      "name": "InsightScope",
+      "tags": [
+        "Vue3",
+        "TypeScript",
+        "Gin",
+        "Gorm",
+        "Mysql",
+        "Redis"
+      ],
+      "cover": "/images/about/insightscope.webp",
+      "order": 1,
+      "summary": "结合 AI 分析与数据可视化，从用户评论中提取情感、主题和关键词，辅助发现值得关注的问题",
+      "coverAlt": "舆情平台演示图",
+      "featured": true
+    },
+    {
+      "desc": "一个采用前后端的个人主页项目，前端React19+ts，后端为express，主要分为首页，博客，简历，关于四部分",
+      "link": "https://github.com/luo6667/User-Behavior-Heatmap-AnalysisPlatform",
+      "name": "User-Behavior-AnalysisPlatform",
+      "tags": [
+        "React",
+        "Express",
+        "MongoDB",
+        "Websocket"
+      ],
+      "cover": "https://fantasynote.cloud/uploads/1796220872043-c3011fd1-393a-aa7a-4ba2-468acd180489.webp?optimized=1&w=1412&h=1114",
+      "order": 2,
+      "summary": "网站用户行为分析工具。通过轻量级 SDK 采集点击、滚动和页面访问数据，以热力图、会话回放和 AI 诊断帮助发现用户体验问题",
+      "coverAlt": "热力图",
+      "featured": true
+    }
+  ],
+  "contributions": {
+    "items": [
+      {
+        "intro": "Orca 是一款多端 AI 智能体管理工具，支持使用已有订阅，在桌面端、移动端和远程环境中运行多个编程助手。",
+        "language": "TypeScript",
+        "pr": "71002",
+        "repo": "stablyai/orca",
+        "stars": 206963,
+        "status": "merged"
+      },
+      {
+        "intro": "字节跳动开源的超级智能体框架，通过多智能体协作、沙箱与长期记忆，完成深度研究、编程和内容创作等复杂任务",
+        "language": "Python",
+        "pr": "9131",
+        "repo": "bytedance/deer-flow",
+        "stars": 86738,
+        "status": "merged"
+      },
+      {
+        "intro": "使用 Rust 构建的新一代跨平台 Shell，通过结构化数据与管道操作，让命令行数据处理更加直观高效",
+        "language": "Rust",
+        "pr": "19778",
+        "repo": "nushell/nushell",
+        "stars": 41389,
+        "status": "merged"
+      },
+      {
+        "intro": "基于 Rust 和 GPUI 构建的现代化 Windows 任务管理器，支持进程管理、实时性能监控与资源占用历史回溯",
+        "language": "Rust",
+        "pr": "317",
+        "repo": "Ray-lea/Argus",
+        "stars": 33943,
+        "status": "merged"
+      }
+    ],
+    "more": true
+  }
+}

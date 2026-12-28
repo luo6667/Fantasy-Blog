@@ -1,33 +1,68 @@
-'use client';
+import Link from 'next/link'
 
-import Link from 'next/link';
+import SiteIcon from '@/components/common/SiteIcon'
+import type { PlanContent } from '@/types/api'
 
-import type { PlanContent } from '@/types/api';
+import { calculateProgress, findCurrentStage } from '../plan/planData'
+import styles from './Home.module.css'
 
-import { calculateProgress, findCurrentStage } from '../plan/planData';
-
-/** 首页摘要：以当前阶段为主，展示其标题、说明与子目标进度。 */
 export default function InProgress({ content }: { content: PlanContent }) {
-  const stage = findCurrentStage(content);
-  const progress = calculateProgress(stage?.goals ?? []);
+  const stage = findCurrentStage(content)
+  const progress = calculateProgress(stage?.goals ?? [])
+  const summary = stage?.summary || content.summary
 
   return (
-    <section className="px-6 py-16 md:py-24">
-      <div className="mx-auto max-w-page border-y border-[var(--color-border)] py-8 md:grid md:grid-cols-[0.9fr_1.1fr] md:gap-10">
-        <div>
-          <p className="mb-3 text-[0.7rem] font-semibold uppercase tracking-[0.22em] text-accent">In Progress</p>
-          <h2 className="text-[clamp(1.7rem,3vw,2.3rem)] font-extrabold tracking-[-0.03em]">正在构建</h2>
-          <Link href="/plan" className="mt-5 inline-block border-b border-[var(--color-text)]/30 pb-1 text-sm font-medium text-text-muted transition-colors hover:border-accent hover:text-accent">
-            查看目标规划 →
-          </Link>
+    <section className="flex min-w-0 flex-col" aria-labelledby="home-plan-title">
+      <h2 id="home-plan-title" className={`paper-handwriting mb-4 ${styles.sectionTitle ?? ''}`}>
+        <SiteIcon name="banshou" />
+        正在构建
+      </h2>
+      <div className={`${styles.card ?? ''} flex flex-1 flex-col gap-1.5 p-1.5`}>
+        <div className="flex flex-1 flex-col gap-4 rounded-lg bg-[var(--home-terminal)] p-4 text-[var(--home-terminal-ink)] lg:p-5">
+          <div className="flex gap-1.5" aria-hidden="true">
+            <span className="size-2 rounded-full bg-[#ef9b7b]" />
+            <span className="size-2 rounded-full bg-[#f2cf77]" />
+            <span className="size-2 rounded-full bg-[var(--home-terminal-accent)]" />
+          </div>
+          <div className="flex flex-1 flex-col justify-center gap-3 md:py-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <h3 className="paper-handwriting min-w-0 text-xl leading-snug [overflow-wrap:anywhere]">
+                <span className="mr-1.5 text-[var(--home-terminal-accent)]" aria-hidden="true">
+                  &gt;
+                </span>
+                {stage?.title || content.title || '当前阶段'}
+              </h3>
+              {progress.total > 0 && (
+                <span
+                  className="shrink-0 text-sm font-semibold text-[var(--home-terminal-accent)]"
+                  aria-label={`已完成 ${String(progress.done)} 个，共 ${String(progress.total)} 个子目标`}
+                >
+                  {progress.done}/{progress.total}
+                </span>
+              )}
+            </div>
+            {summary && (
+              <p className="text-sm leading-relaxed text-[var(--home-terminal-ink)]/85">
+                {summary}
+              </p>
+            )}
+          </div>
+          {progress.total > 0 && (
+            <progress
+              className={styles.progress}
+              aria-label="当前阶段进度"
+              max={progress.total}
+              value={progress.done}
+            />
+          )}
         </div>
-        <article className="mt-8 border-l border-[var(--color-border)] pl-6 md:mt-0">
-          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-text-muted">Current stage</p>
-          <h3 className="mt-2 text-[1.2rem] font-bold leading-[1.4] tracking-[-0.02em]">{stage?.title || content.title || '当前阶段'}</h3>
-          {(stage?.summary || content.summary) && <p className="mt-2 max-w-[52ch] text-[0.9rem] leading-[1.7] text-text-muted">{stage?.summary || content.summary}</p>}
-          <p className="mt-4 text-sm text-text-muted"><span className="font-semibold text-accent">{progress.done}/{progress.total}</span> 个子目标完成</p>
-        </article>
+        <Link
+          href="/plan"
+          className="block rounded-md bg-[var(--home-highlight)] px-3 py-2 text-center text-sm font-semibold text-[var(--home-green)] transition-colors hover:text-[var(--home-ink)] focus-visible:outline-2 focus-visible:outline-[var(--home-green)]"
+        >
+          查看目标规划 →
+        </Link>
       </div>
     </section>
-  );
+  )
 }

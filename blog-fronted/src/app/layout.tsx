@@ -1,7 +1,9 @@
 import '@/index.css';
+import '@/paper-hero.css';
 
 import type { Metadata } from 'next';
 import { Outfit } from 'next/font/google';
+import localFont from 'next/font/local';
 
 import VisitorHeartbeat from '@/components/VisitorHeartbeat';
 import { SITE_AUTHOR, SITE_SHARE_IMAGE, SITE_URL, website } from '@/lib/seo';
@@ -21,6 +23,14 @@ const outfit = Outfit({
   weight: 'variable',
   variable: '--font-outfit',
   display: 'swap',
+});
+
+const siteHandwriting = localFont({
+  src: '../../public/font/site-handwriting.ttf',
+  variable: '--font-site-handwriting',
+  display: 'swap',
+  preload: false,
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
@@ -46,12 +56,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-CN" className={outfit.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="zh-CN" className={`${outfit.variable} ${siteHandwriting.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#faf9f7" />
         <meta name="color-scheme" content="light dark" />
-        <link rel="stylesheet" href="/font/iconfont.css" />
-        <link rel="stylesheet" href="/font/iconfont2.css" />
       </head>
       <body>
         {children}

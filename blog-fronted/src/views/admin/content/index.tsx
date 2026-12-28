@@ -11,13 +11,11 @@ import type {
 } from '@/types/api';
 
 import EducationEditor from './EducationEditor';
-import EvaluationEditor from './EvaluationEditor';
 import HomeProjectEditor from './HomeProjectEditor';
 import InternshipEditor from './InternshipEditor';
 import OpenSourceEditor from './OpenSourceEditor';
 import PlanEditor from './PlanEditor';
 import ResumeProjectEditor from './ResumeProjectEditor';
-import SkillEditor from './SkillEditor';
 
 /** 站点内容加载与分发（每个编辑器整体 PUT 自己的 key，保存后自动刷新页面端数据） */
 function useContentMap() {
@@ -62,7 +60,7 @@ export function PlanContentManager() {
   );
 }
 
-/** 简历管理（/admin/resume）：教育背景 / 专业技能 / 实习经历 / 项目经历 / 个人评价 + 首页精选项目 */
+/** 简历管理（/admin/resume）：教育背景 / 实习经历 / 项目经历 / 个人评价 + 首页精选项目 */
 export function ResumeContentManager() {
   const { contentsQuery, map } = useContentMap();
   if (contentsQuery.isLoading || contentsQuery.error) {
@@ -80,10 +78,11 @@ export function ResumeContentManager() {
       </div>
       <div className="grid gap-6">
         <EducationEditor value={map.get('education') as EducationItem[] | undefined} />
-        <SkillEditor value={map.get('skills') as string[] | undefined} />
         <InternshipEditor value={map.get('internships') as InternshipItem[] | undefined} />
-        <ResumeProjectEditor value={map.get('resumeProjects') as ResumeProjectItem[] | undefined} />
-        <EvaluationEditor value={map.get('evaluation') as string | undefined} />
+        <ResumeProjectEditor
+          value={map.get('resumeProjects') as ResumeProjectItem[] | undefined}
+          homeProjects={(map.get('homeProjects') as HomeProjectItem[] | undefined) ?? []}
+        />
         <HomeProjectEditor value={map.get('homeProjects') as HomeProjectItem[] | undefined} />
         <OpenSourceEditor />
       </div>

@@ -7,7 +7,7 @@ import { absoluteSiteUrl } from '@/lib/seo';
 export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const publicPages = ['/', '/home', '/blog', '/about', '/resume', '/plan'];
+  const publicPages = ['/', '/home', '/blog', '/about', '/plan'];
   const urls = new Map<string, MetadataRoute.Sitemap[number]>(
     publicPages.map((path) => {
       const url = absoluteSiteUrl(path);

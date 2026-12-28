@@ -2,8 +2,10 @@
 
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
+import SiteIcon from '@/components/common/SiteIcon'
 import type { OpenProject, ProjectPage } from '@/lib/api'
 
+import styles from './Home.module.css'
 import ProjectCard from './ProjectCard'
 
 const ProjectList = lazy(() => import('./ProjectList'))
@@ -38,7 +40,11 @@ function ProjectDialog({ project, close }: { project: OpenProject | null; close:
           <h2 id="project-title" className="text-xl font-bold">
             {project ? '项目简介' : '全部贡献'}
           </h2>
-          <button aria-label="关闭" className="size-9 cursor-pointer rounded-md text-2xl text-text-secondary hover:bg-bg-alt hover:text-accent focus-visible:outline-accent" onClick={close}>
+          <button
+            aria-label="关闭"
+            className="size-9 cursor-pointer rounded-md text-2xl text-text-secondary hover:bg-bg-alt hover:text-accent focus-visible:outline-accent"
+            onClick={close}
+          >
             ×
           </button>
         </div>
@@ -68,57 +74,54 @@ export default function OpenSource({ data }: { data: ProjectPage }) {
   return (
     <section
       id="open-source"
-      className="scroll-mt-20 border-b border-[var(--color-border)] px-6 py-16 md:py-24"
+      className={`${styles.blueAccent ?? ''} min-w-0 scroll-mt-20`}
+      aria-labelledby="home-open-source-title"
     >
-      <div className="mx-auto max-w-page">
-        <p className="mb-3 text-[0.7rem] font-semibold uppercase tracking-[0.22em] text-accent">
-          Open Source
-        </p>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-[clamp(1.7rem,3vw,2.3rem)] font-extrabold tracking-[-0.03em]">
-            开源贡献
-          </h2>
-          {data.more && (
-            <button
-              aria-haspopup="dialog"
-              className="cursor-pointer border-b border-current pb-1 text-sm text-text-muted hover:text-accent"
-              onClick={() => {
-                setDialog('all')
-              }}
-            >
-              全部贡献 →
-            </button>
-          )}
-        </div>
-        {!!data.items.length && (
-          <div
-            className={`mt-8 grid gap-5 ${data.items.length === 2 ? 'md:grid-cols-2' : data.items.length >= 3 ? 'md:grid-cols-[minmax(0,.87fr)_minmax(0,1.13fr)] md:gap-x-7' : ''}`}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="home-open-source-title" className={`paper-handwriting ${styles.sectionTitle ?? ''}`}>
+          <SiteIcon name="GitHub" />
+          开源贡献
+        </h2>
+        {data.more && (
+          <button
+            aria-haspopup="dialog"
+            className="cursor-pointer py-1 text-sm text-text-muted hover:text-accent"
+            onClick={() => {
+              setDialog('all')
+            }}
           >
-            {data.items[0] && (
-              <ProjectCard
-                project={data.items[0]}
-                variant={data.items.length === 1 ? 'wide' : 'lead'}
-                onRead={setDialog}
-              />
-            )}
-            {data.items.length === 2 && data.items[1] && (
-              <ProjectCard project={data.items[1]} variant="pair" onRead={setDialog} />
-            )}
-            {data.items.length > 2 && (
-              <div className="flex min-w-0 flex-col divide-y divide-[var(--color-border)] border-y border-[var(--color-border)]">
-                {data.items.slice(1).map((project) => (
-                  <ProjectCard
-                    key={project.repo}
-                    project={project}
-                    variant="row"
-                    onRead={setDialog}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
+            全部贡献 →
+          </button>
         )}
       </div>
+      {!!data.items.length && (
+        <div className={`mt-4 grid gap-4 ${data.items.length >= 2 ? 'md:grid-cols-2' : ''}`}>
+          {data.items[0] && (
+            <ProjectCard
+              project={data.items[0]}
+              variant={data.items.length === 1 ? 'wide' : 'lead'}
+              onRead={setDialog}
+            />
+          )}
+          {data.items.length === 2 && data.items[1] && (
+            <ProjectCard project={data.items[1]} variant="pair" onRead={setDialog} />
+          )}
+          {data.items.length > 2 && (
+            <div
+              className={`${styles.card ?? ''} flex min-w-0 flex-col divide-y divide-[var(--home-border)] px-4`}
+            >
+              {data.items.slice(1).map((project) => (
+                <ProjectCard
+                  key={project.repo}
+                  project={project}
+                  variant="row"
+                  onRead={setDialog}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {dialog && (
         <ProjectDialog
           project={dialog === 'all' ? null : dialog}

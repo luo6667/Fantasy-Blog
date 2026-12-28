@@ -1,0 +1,153 @@
+.paper-hero {
+  --hero-grain: color-mix(in srgb, var(--color-paper-ink) 11%, transparent);
+  --hero-rose: #d58d79;
+  --hero-tape-yellow: #edcc8d;
+  --hero-tape-pink: #e6aba2;
+
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 2px 3px, var(--hero-grain) 0.48px, transparent 0.85px) 0 0 / 13px 17px,
+    radial-gradient(circle at 4px 2px, var(--hero-grain) 0.42px, transparent 0.74px) 8px 5px / 19px 23px,
+    radial-gradient(ellipse at 74% 28%, var(--color-paper-glow), transparent 75%),
+    var(--color-paper);
+}
+
+[data-theme='dark'] .paper-hero {
+  --hero-grain: color-mix(in srgb, var(--color-paper-ink) 8%, transparent);
+  --hero-rose: #cd8b77;
+  --hero-tape-yellow: #7b633c;
+  --hero-tape-pink: #825d55;
+}
+
+.paper-hero::before,
+.paper-hero::after {
+  position: absolute;
+  z-index: -1;
+  inset-block-start: 0;
+  inline-size: clamp(2.1rem, 10vw, 8rem);
+  block-size: clamp(1.2rem, 3vw, 2.45rem);
+  pointer-events: none;
+  opacity: 0.66;
+  content: '';
+}
+
+.paper-hero::before {
+  inset-inline-start: 0;
+  clip-path: polygon(0 48%, 70% 0, 100% 0, 0 100%);
+  background:
+    radial-gradient(circle, var(--color-paper-glow) 1.15px, transparent 1.6px) center / 0.68rem 0.68rem,
+    var(--hero-tape-yellow);
+}
+
+.paper-hero::after {
+  inset-inline-end: 0;
+  clip-path: polygon(0 0, 26% 0, 100% 48%, 100% 100%);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 0.56rem, var(--color-paper-glow) 0.56rem 0.59rem),
+    repeating-linear-gradient(90deg, transparent 0 0.56rem, var(--color-paper-glow) 0.56rem 0.59rem),
+    var(--hero-tape-pink);
+}
+
+.paper-hero-title,
+.paper-handwriting {
+  font-family: var(--font-site-handwriting), var(--font-sans);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0;
+}
+
+main.paper-handwriting {
+  /* SJbangshu has an x-height of 0.60 em. Give it 5% more room visually. */
+  font-size-adjust: 0.63;
+}
+
+main.paper-handwriting .iconfont {
+  font-size-adjust: none;
+}
+
+.paper-hero-title {
+  color: var(--color-paper-ink);
+  line-height: 1.08;
+}
+
+.paper-hero-mark {
+  position: relative;
+  display: inline-block;
+  max-inline-size: 100%;
+  padding-block-end: 0.19em;
+}
+
+.paper-hero-mark::after {
+  position: absolute;
+  inset: auto 3% 0.05em 2%;
+  block-size: clamp(3px, 0.063em, 6px);
+  border-radius: 72% 45% 55% 36%;
+  background: var(--hero-rose);
+  transform: rotate(-2deg);
+  pointer-events: none;
+  content: '';
+}
+
+
+.paper-art-heading {
+  position: relative;
+  mix-blend-mode: multiply;
+}
+
+.paper-title-art {
+  display: block;
+  inline-size: min(100%, var(--lettering-width));
+  block-size: auto;
+  filter: brightness(1.08) contrast(1.25);
+}
+
+[data-theme='dark'] .paper-art-heading {
+  mix-blend-mode: screen;
+}
+
+[data-theme='dark'] .paper-title-art {
+  filter: grayscale(1) brightness(1.08) contrast(1.25) invert(1) sepia(0.35);
+}
+
+.paper-title-art-home {
+  --lettering-width: 560px;
+}
+
+.paper-title-art-blog {
+  --lettering-width: 535px;
+}
+
+.paper-title-art-plan {
+  --lettering-width: 565px;
+}
+
+.paper-title-art-about {
+  --lettering-width: 565px;
+}
+
+.paper-title-art-brand {
+  inline-size: clamp(5.5rem, 9vw, 7rem);
+}
+
+@media (forced-colors: none) {
+  .paper-title-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (forced-colors: active) {
+  .paper-art-heading,
+  [data-theme='dark'] .paper-art-heading {
+    mix-blend-mode: normal;
+  }
+
+  .paper-title-art {
+    display: none;
+  }
+}

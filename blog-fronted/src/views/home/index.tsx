@@ -1,57 +1,50 @@
-'use client';
+import type { ReactNode } from 'react'
 
-import type { ReactNode } from 'react';
+import type { HomeProjectItem } from '@/types/api'
 
-import { PLAN_CONTENT } from '@/constants';
-import { HOME_PROJECTS } from '@/constants/home';
-import type { HomeArticle } from '@/lib/homeFeaturedArticles';
-import type { HomeProjectItem } from '@/types/api';
+import Hero from './Hero'
+import styles from './Home.module.css'
 
-import { normalizePlanContent } from '../plan/planData';
-import Hero from './Hero';
-import InProgress from './InProgress';
-import SelectedWork from './SelectedWork';
-
-/**
- * 首页（杂志式布局）
- *
- * 作品优先：Hero 只讲在做什么，随后是精选项目、持续创作、正在构建。
- * 数据全部来自站点内容与文章接口，服务端已预取；失败时回退到默认常量，
- * 保证首屏与客户端一致（详见 lib/siteContentFallbacks.ts）。
- */
 export default function HomeView({
-  children,
+  openSource,
+  contributions,
   posts,
-  projectsValue,
-  planValue,
+  work,
+  plan,
 }: {
-  children: ReactNode;
-  posts: HomeArticle[];
-  projectsValue: unknown;
-  planValue: unknown;
+  openSource: ReactNode
+  contributions: ReactNode
+  posts: ReactNode
+  work: ReactNode
+  plan: ReactNode
 }) {
-  const projects = ((projectsValue as StoredProject[] | undefined) ?? HOME_PROJECTS).map(
-    normalizeProject,
-  );
-  const plan = normalizePlanContent(planValue, PLAN_CONTENT);
+  return (
+    <main className={`paper-handwriting ${styles.page ?? ''}`}>
+      <Hero />
+      <div className={`${styles.container ?? ''} grid gap-10 py-8 md:gap-12 md:py-10`}>
+        {work}
+        {openSource}
+        <div className="grid min-w-0 gap-8 md:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] md:gap-5">
+          {posts}
+          {plan}
+        </div>
+        {contributions}
+      </div>
+    </main>
+  )
+}
 
-  const featured = projects
+export function featuredProjects(value: unknown) {
+  const projects = Array.isArray(value) ? (value as StoredProject[]) : []
+  return projects
+    .map(normalizeProject)
     .filter((project) => project.featured)
     .sort((a, b) => a.order - b.order)
-    .slice(0, 4);
-
-  return (
-    <>
-      <Hero />
-      <SelectedWork projects={featured} posts={posts} />
-      {children}
-      <InProgress content={plan} />
-    </>
-  );
+    .slice(0, 3)
 }
 
 /** 兼容旧数据：只有 name/desc/tags 时回退到 desc，并补齐 featured/order */
-type StoredProject = Partial<HomeProjectItem> & { name: string; desc?: string };
+type StoredProject = Partial<HomeProjectItem> & { name: string; desc?: string }
 
 function normalizeProject(project: StoredProject, index: number): HomeProjectItem {
   return {
@@ -66,5 +59,5 @@ function normalizeProject(project: StoredProject, index: number): HomeProjectIte
     linkLabel: project.linkLabel,
     featured: project.featured ?? true,
     order: project.order ?? index + 1,
-  };
+  }
 }

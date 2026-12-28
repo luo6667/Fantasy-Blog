@@ -15,6 +15,7 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <QueryProvider>
+      <link rel="stylesheet" href="/font/iconfont.css" precedence="default" />
       <AdminShell>{children}</AdminShell>
     </QueryProvider>
   );

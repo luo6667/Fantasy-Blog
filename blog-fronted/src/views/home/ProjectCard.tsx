@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
+import SiteIcon from '@/components/common/SiteIcon';
 import type { OpenProject } from '@/lib/api'
 
 import GitBranches from './GitBranches'
@@ -15,7 +16,7 @@ const languages: Record<string, string> = {
   'C++': '#db4982',
 }
 const states = {
-  merged: ['Merged', 'text-[#316b48] dark:text-success'],
+  merged: ['Merged', 'text-success'],
   open: ['Open', 'text-accent'],
   closed: ['Closed', 'text-text-muted'],
 }
@@ -65,7 +66,7 @@ export default function ProjectCard({
   const layout = grid
     ? 'overflow-hidden rounded-lg border border-[var(--color-border)] bg-surface px-4 pb-1 transition-colors hover:border-accent/50'
     : lead
-      ? 'relative overflow-hidden rounded-md bg-[#153faa] p-6 text-white'
+      ? 'relative overflow-hidden rounded-xl border border-[var(--color-border)] bg-surface p-6'
       : variant === 'pair'
         ? 'overflow-hidden rounded-md bg-surface p-6 ring-1 ring-inset ring-[var(--color-border)]'
         : row
@@ -96,7 +97,7 @@ export default function ProjectCard({
         ) : row ? (
           title
         ) : (
-          <span className={`[overflow-wrap:anywhere] ${lead ? 'font-medium' : 'text-text-muted'}`}>
+          <span className="text-text-muted [overflow-wrap:anywhere]">
             {owner}
           </span>
         )}
@@ -115,13 +116,13 @@ export default function ProjectCard({
       {!row && !grid && title}
       <p
         ref={desc}
-        className={`mt-1.5 [overflow-wrap:anywhere] ${grid ? 'text-[.8rem] leading-snug text-text-secondary' : 'leading-relaxed'} ${lead ? 'text-[.86rem] text-white/95' : !grid ? 'text-sm text-text-secondary' : ''} ${onRead ? 'line-clamp-3' : grid && !expanded ? 'line-clamp-2' : ''}`}
+        className={`mt-1.5 text-text-secondary [overflow-wrap:anywhere] ${grid ? 'text-[.8rem] leading-snug' : 'text-sm leading-relaxed'} ${onRead ? 'line-clamp-3' : grid && !expanded ? 'line-clamp-2' : ''}`}
       >
         {intro}
       </p>
       {grid && clipped && (
         <button
-          className="cursor-pointer self-start text-xs text-accent hover:underline"
+          className="cursor-pointer self-start text-xs font-semibold text-accent hover:text-[var(--home-ink)]"
           aria-expanded={expanded}
           onClick={() => {
             setExpanded(!expanded)
@@ -132,7 +133,7 @@ export default function ProjectCard({
       )}
       {onRead && clipped && (
         <button
-          className={`mt-1 cursor-pointer self-start text-sm underline ${lead ? 'text-white' : 'text-accent'}`}
+          className="mt-1 cursor-pointer self-start text-sm font-semibold text-accent hover:text-[var(--home-ink)]"
           aria-haspopup="dialog"
           onClick={() => {
             onRead(project)
@@ -143,31 +144,21 @@ export default function ProjectCard({
       )}
       {!row && <div className={grid ? 'mt-auto pt-2' : 'mt-auto pt-4'} />}
       <div
-        className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[.78rem] font-medium ${row ? 'pt-2' : grid ? 'border-t pt-0.5' : 'border-t pt-3'} ${lead ? 'border-white/30' : 'border-[var(--color-border)]'}`}
+        className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-[var(--color-border)] text-[.78rem] font-medium ${row ? 'pt-2' : grid ? 'border-t pt-0.5' : 'border-t pt-3'}`}
       >
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {language && (
-            <p
-              className={`flex items-center gap-1.5 [overflow-wrap:anywhere] ${lead ? 'text-white' : 'text-text-muted'}`}
-            >
+            <p className="flex items-center gap-1.5 text-text-muted [overflow-wrap:anywhere]">
               <span
                 className="size-2 rounded-full"
                 style={{
-                  backgroundColor: lead
-                    ? '#9cd8ff'
-                    : (languages[language] ?? 'var(--color-accent)'),
+                  backgroundColor: languages[language] ?? 'var(--color-accent)',
                 }}
               />
               {language}
             </p>
           )}
-          <span
-            className={
-              lead ? (status === 'merged' ? 'text-[#b0ffcd]' : 'text-white') : states[status][1]
-            }
-          >
-            {states[status][0]}
-          </span>
+          <span className={states[status][1]}>{states[status][0]}</span>
         </div>
         <div className="flex flex-wrap items-center gap-x-4">
           <a
@@ -175,7 +166,7 @@ export default function ProjectCard({
             target="_blank"
             rel="noreferrer"
             aria-label={`查看 ${repo} 的 PR`}
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap py-1.5 underline-offset-4 hover:underline ${lead ? 'text-white/85' : 'text-text-secondary'}`}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap py-1.5 text-text-secondary hover:text-accent"
           >
             <svg
               aria-hidden="true"
@@ -200,9 +191,9 @@ export default function ProjectCard({
             target="_blank"
             rel="noreferrer"
             aria-label={`查看 ${repo} 仓库`}
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap py-1.5 text-sm font-bold underline-offset-4 hover:underline ${lead ? 'text-white' : 'text-accent'}`}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap py-1.5 text-sm font-bold text-accent hover:text-[var(--home-ink)]"
           >
-            <i className="iconfont icon-GitHub" aria-hidden="true" />
+            <SiteIcon name="GitHub" />
             查看仓库
           </a>
         </div>

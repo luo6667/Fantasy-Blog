@@ -10,6 +10,7 @@ export function Field({
   textarea,
   rows = 3,
   placeholder,
+  maxLength,
 }: {
   label: string;
   value: string;
@@ -17,6 +18,7 @@ export function Field({
   textarea?: boolean;
   rows?: number;
   placeholder?: string;
+  maxLength?: number;
 }) {
   return (
     <label className="flex flex-col gap-1.5">
@@ -27,6 +29,7 @@ export function Field({
           rows={rows}
           value={value}
           placeholder={placeholder}
+          maxLength={maxLength}
           onChange={(e) => { onChange(e.target.value); }}
         />
       ) : (
@@ -34,6 +37,7 @@ export function Field({
           className={editorInputClass}
           value={value}
           placeholder={placeholder}
+          maxLength={maxLength}
           onChange={(e) => { onChange(e.target.value); }}
         />
       )}

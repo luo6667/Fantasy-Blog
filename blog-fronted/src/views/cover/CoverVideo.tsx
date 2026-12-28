@@ -11,23 +11,21 @@ export default function CoverVideo() {
     if (!video) return;
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let frame: number | undefined;
-    function hasPlaybackBuffer() {
-      return !!video && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
+    let retried = false;
+    let timer: number | undefined;
+    let lastTime = video.currentTime;
+
+    function clearRetry() {
+      window.clearTimeout(timer);
+      timer = undefined;
     }
-    function reveal() {
-      frame = undefined;
-      if (video && !reduced.matches && !video.paused && hasPlaybackBuffer()) {
-        video.style.opacity = '1';
-      }
-    }
-    function playing() {
-      if (!video || video.style.opacity === '1' || frame !== undefined || !hasPlaybackBuffer()) return;
-      if (typeof video.requestVideoFrameCallback === 'function') {
-        frame = video.requestVideoFrameCallback(reveal);
-      } else {
-        reveal();
-      }
+
+    function timeUpdated() {
+      if (!video || video.paused || reduced.matches || video.currentTime === lastTime) return;
+      lastTime = video.currentTime;
+      if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+      clearRetry();
+      video.style.opacity = '1';
     }
     function hide() {
       if (video) video.style.opacity = '0';
@@ -40,65 +38,74 @@ export default function CoverVideo() {
       });
     }
 
-    let retried = false;
-    let timer: number | undefined;
-    function recover() {
-      if (!video || reduced.matches) return;
-      if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) {
-        video.load();
+    function scheduleRetry(delay = 10000) {
+      if (!video || retried || document.hidden || !navigator.onLine || reduced.matches) return;
+      if (timer !== undefined) {
+        if (delay !== 0) return;
+        clearRetry();
       }
-      resume();
+      timer = window.setTimeout(() => {
+        timer = undefined;
+        if (document.hidden || !navigator.onLine || reduced.matches || !video) return;
+        retried = true;
+        lastTime = 0;
+        hide();
+        video.load();
+        resume();
+      }, delay);
     }
-    function retry() {
-      hide();
-      if (retried || !navigator.onLine || reduced.matches) return;
-      retried = true;
-      timer = window.setTimeout(recover, 1000);
+
+    function stalled() {
+      scheduleRetry();
+    }
+
+    function failed() {
+      scheduleRetry(0);
     }
 
     function syncPlayback() {
       if (!video) return;
-      if (reduced.matches) {
+      if (reduced.matches || document.hidden) {
+        clearRetry();
+        if (!reduced.matches) return;
         video.pause();
         hide();
-      } else if (video.paused) {
-        recover();
       } else {
-        playing();
+        if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) failed();
+        else {
+          resume();
+          stalled();
+        }
       }
     }
     reduced.addEventListener('change', syncPlayback);
-    video.addEventListener('playing', playing);
-    video.addEventListener('canplaythrough', playing);
-    video.addEventListener('progress', playing);
-    video.addEventListener('timeupdate', playing);
+    video.addEventListener('timeupdate', timeUpdated);
+    video.addEventListener('waiting', stalled);
+    video.addEventListener('stalled', stalled);
     video.addEventListener('emptied', hide);
     // source 逐个失败时浏览器会自动切换，最后一个也失败才重试一次。
     const lastSource = video.lastElementChild;
-    lastSource?.addEventListener('error', retry);
-    video.addEventListener('error', retry);
+    lastSource?.addEventListener('error', failed);
+    video.addEventListener('error', failed);
     document.addEventListener('click', resume);
-    document.addEventListener('visibilitychange', resume);
-    window.addEventListener('online', recover);
-    window.addEventListener('pageshow', resume);
-    if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) retry();
-    else syncPlayback();
+    document.addEventListener('visibilitychange', syncPlayback);
+    window.addEventListener('online', syncPlayback);
+    window.addEventListener('pageshow', syncPlayback);
+    syncPlayback();
 
     return () => {
-      window.clearTimeout(timer);
-      if (frame !== undefined) video.cancelVideoFrameCallback(frame);
+      clearRetry();
       reduced.removeEventListener('change', syncPlayback);
-      video.removeEventListener('playing', playing);
-      video.removeEventListener('canplaythrough', playing);
-      video.removeEventListener('progress', playing);
-      video.removeEventListener('timeupdate', playing);
+      video.removeEventListener('timeupdate', timeUpdated);
+      video.removeEventListener('waiting', stalled);
+      video.removeEventListener('stalled', stalled);
       video.removeEventListener('emptied', hide);
-      lastSource?.removeEventListener('error', retry);
-      video.removeEventListener('error', retry);
+      lastSource?.removeEventListener('error', failed);
+      video.removeEventListener('error', failed);
       document.removeEventListener('click', resume);
-      document.removeEventListener('visibilitychange', resume);
-      window.removeEventListener('online', recover);
-      window.removeEventListener('pageshow', resume);
+      document.removeEventListener('visibilitychange', syncPlayback);
+      window.removeEventListener('online', syncPlayback);
+      window.removeEventListener('pageshow', syncPlayback);
     };
   }, []);
 

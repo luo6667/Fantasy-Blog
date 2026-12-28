@@ -1,124 +1,378 @@
-'use client';
+import clsx from 'clsx'
+import Image from 'next/image'
+import Link from 'next/link'
+import type { ReactNode } from 'react'
 
-import { motion } from 'motion/react';
+import PaperTitleArt from '@/components/common/PaperTitleArt'
+import SafeImg from '@/components/common/SafeImg'
+import SiteIcon, { type SiteIconName } from '@/components/common/SiteIcon'
+import VisibleMotionImage from '@/components/common/VisibleMotionImage'
+import { ABOUT_CORE_SKILLS, ABOUT_PROFILE, ABOUT_TOOL_GROUPS } from '@/constants'
+import type { OpenProject } from '@/lib/api'
+import { SITE_URL } from '@/lib/seo'
+import type { EducationItem, InternshipItem, ResumeProjectItem } from '@/types/api'
 
-import { EducationList, Reveal, SafeImg, Tag } from '@/components/common';
-import { ABOUT_CORE_SKILLS, ABOUT_EDUCATION, ABOUT_PROFILE, ABOUT_TOOL_GROUPS } from '@/constants';
-import { springBtn } from '@/lib/motion';
+import styles from './About.module.css'
+import { getProjectPresentation, type PublishedProject } from './projectPresentation'
+import { skillIconColors, skillIcons } from './skillIcons'
+import { toolGroupPaths, toolLogos } from './toolIcons'
 
-function Eyebrow({ children }: { children: React.ReactNode }) {
-  return <p className="text-[0.7rem] font-semibold uppercase tracking-[0.22em] text-accent">{children}</p>;
+type AboutProps = {
+  education: EducationItem[]
+  internships: InternshipItem[]
+  projects: ResumeProjectItem[]
+  homeProjects: PublishedProject[]
+  contributions: { items: Pick<OpenProject, 'repo' | 'pr' | 'intro' | 'language'>[]; more: boolean }
 }
 
-export default function About() {
+function Heading({ id, icon, children }: { id: string; icon: SiteIconName; children: ReactNode }) {
   return (
-    <main className="overflow-hidden">
-      <section className="border-b border-[var(--color-border)] px-6 pb-14 pt-20 md:pb-20 md:pt-28">
-        <div className="mx-auto grid max-w-page gap-10 lg:grid-cols-[0.68fr_1.32fr] lg:gap-16">
-          <Reveal>
-            <div className="flex items-start gap-5 lg:block">
-              <div className="h-24 w-24 shrink-0 overflow-hidden border border-[var(--color-border)] bg-accent-soft p-1 lg:h-36 lg:w-36">
-                <SafeImg src="/avatars/288.webp" alt="Fantasy 的头像" priority sizes="144px" className="h-full w-full" />
-              </div>
-              <div className="pt-1 lg:mt-6">
-                <Eyebrow>{ABOUT_PROFILE.eyebrow}</Eyebrow>
-                <p className="mt-2 text-sm text-text-muted">Independent creator</p>
-              </div>
-            </div>
-          </Reveal>
+    <h2 className={styles.heading} id={id} lang="en">
+      <SiteIcon name={icon} />
+      {children}
+    </h2>
+  )
+}
 
+function Tags({ values, withIcons = false }: { values: string[]; withIcons?: boolean }) {
+  return (
+    <ul className={clsx(styles.tags, withIcons && styles.skillBadges)} role="list">
+      {values.map((value) => {
+        const icon = withIcons ? skillIcons[value] : undefined
+        const logo = withIcons ? toolLogos[value] : undefined
+        return (
+          <li key={value}>
+            {logo && (
+              <Image
+                src={`/images/about/tools/${logo.file}`}
+                alt=""
+                width={20}
+                height={20}
+                className={logo.mono ? styles.monoLogo : undefined}
+                unoptimized
+              />
+            )}
+            {icon && (
+              <svg
+                viewBox="0 0 24 24"
+                fill={skillIconColors[value] ?? 'currentColor'}
+                aria-hidden="true"
+              >
+                <path d={icon} />
+              </svg>
+            )}
+            {value}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function DetailList({ items }: { items: string[] }) {
+  return (
+    <ul className={styles.detailList} role="list">
+      {items.map((item, index) => (
+        <li key={`${String(index)}-${item}`}>{item}</li>
+      ))}
+    </ul>
+  )
+}
+
+function ProjectCard({
+  project,
+  homeProjects,
+}: {
+  project: ResumeProjectItem
+  homeProjects: PublishedProject[]
+}) {
+  const { published, isPortfolio, cover, summary } = getProjectPresentation(project, homeProjects)
+  const link = published?.link || (isPortfolio ? SITE_URL.origin : undefined)
+  const [first, ...remaining] = project.meta
+    .split('·')
+    .map((item) => item.trim())
+    .filter(Boolean)
+  const period = first && /^\d{4}(?:[./-]\d{1,2})?\s*[–—-]/.test(first) ? first : undefined
+  const tags = first && !period ? [first, ...remaining] : remaining
+
+  return (
+    <article className={styles.card}>
+      <div className={styles.projectTop} data-cover={cover ? true : undefined}>
+        {cover && (
+          <SafeImg
+            src={cover}
+            alt={(project.cover === undefined && published?.coverAlt) || `${project.title}截图`}
+            className={styles.projectCover}
+            sizes="(max-width: 600px) 92vw, 240px"
+            thumbnail
+            fallbackText="项目截图"
+          />
+        )}
+        <div className={styles.projectCopy}>
+          <div className={styles.projectHeading}>
+            <h3>
+              {published && published.name !== project.title ? published.name : project.title}
+            </h3>
+            {link && (
+              <a className={styles.textLink} href={link} target="_blank" rel="noreferrer">
+                {isPortfolio ? '访问站点' : '查看项目'} <span aria-hidden="true">↗</span>
+              </a>
+            )}
+          </div>
+          {published && published.name !== project.title && (
+            <p className={styles.projectSubtitle}>{project.title}</p>
+          )}
+          {period && <p className={clsx(styles.muted, styles.projectPeriod)}>{period}</p>}
+          {summary && <p>{summary}</p>}
+          {tags.length > 0 && <Tags values={tags} />}
+        </div>
+      </div>
+      {project.desc.length > 0 && (
+        <div className={styles.projectDetails}>
+          <h4>实现亮点</h4>
+          <DetailList items={project.desc} />
+        </div>
+      )}
+    </article>
+  )
+}
+
+export default function About({
+  education,
+  internships,
+  projects,
+  homeProjects,
+  contributions,
+}: AboutProps) {
+  return (
+    <main className={clsx('paper-handwriting', styles.page)}>
+      <header className={clsx('paper-hero', styles.hero)}>
+        <div className={clsx(styles.container, styles.heroInner)}>
           <div>
-            <Reveal>
-              <p className="text-sm text-text-muted">你好，我是</p>
-              <h1 className="mt-1 text-[clamp(3.1rem,8vw,6.5rem)] font-extrabold leading-[0.9] tracking-[-0.065em] text-[var(--color-text)]">
-                {ABOUT_PROFILE.name}
-              </h1>
-              <p className="mt-5 text-[1.05rem] font-medium text-accent">{ABOUT_PROFILE.role}</p>
-              <p className="mt-5 max-w-[62ch] text-[1rem] leading-[1.9] text-text-muted">{ABOUT_PROFILE.intro}</p>
-            </Reveal>
+            <h1 className={clsx('paper-hero-title paper-art-heading', styles.title)}>
+              <span className="paper-title-label">你好，我是 {ABOUT_PROFILE.name}</span>
+              <PaperTitleArt name="about" />
+            </h1>
+            <p className={styles.lead}>全栈开发实践者，AI Agent 探索者</p>
+          </div>
+          <VisibleMotionImage
+            className={styles.mascot}
+            poster="/images/desk-cat/about-hello-poster.webp"
+            animation="/images/desk-cat/about-hello-loop.webp"
+            alt=""
+            width={232}
+            height={200}
+            loading="eager"
+            fetchPriority="low"
+          />
+        </div>
+      </header>
+
+      <div className={clsx(styles.container, styles.content)}>
+        <div className={styles.introGrid}>
+          <section aria-labelledby="about-profile" className={clsx(styles.card, styles.profile)}>
+            <h2 id="about-profile" className={styles.profileHeading} lang="en">
+              Who I Am
+            </h2>
+            <p>{ABOUT_PROFILE.intro}</p>
+            <VisibleMotionImage
+              className={styles.profileCat}
+              poster="/images/desk-cat/reading-loop-clear-poster.webp"
+              animation="/images/desk-cat/reading-loop-clear.webp"
+              alt=""
+              width={200}
+              height={200}
+              fetchPriority="low"
+            />
+          </section>
+          <div className={styles.introDetails}>
+            <section
+              aria-labelledby="about-education"
+              className={clsx(styles.section, styles.card)}
+            >
+              <Heading id="about-education" icon="book">
+                Education
+              </Heading>
+              {education.length > 0 ? (
+                <ul className={styles.education} role="list">
+                  {education.map(({ title, school, year, desc }) => (
+                    <li key={`${school}-${title}-${year}`}>
+                      <div className={styles.educationTitle}>
+                        <h3>
+                          {school} · {title}
+                        </h3>
+                        {year && <p className={styles.educationYear}>{year}</p>}
+                      </div>
+                      {desc && <p>{desc}</p>}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className={styles.muted}>暂无教育经历。</p>
+              )}
+            </section>
+
+            <section aria-labelledby="about-focus" className={clsx(styles.section, styles.focus)}>
+              <Heading id="about-focus" icon="wenjian">
+                Current Focus
+              </Heading>
+              <div className={styles.columns}>
+                {ABOUT_PROFILE.focus.map(({ title, content }) => (
+                  <article key={title} className={styles.card}>
+                    <h3>{title}</h3>
+                    <p>{content}</p>
+                  </article>
+                ))}
+              </div>
+            </section>
           </div>
         </div>
-      </section>
 
-      <section className="border-b border-[var(--color-border)] px-6 py-14 md:py-20">
-        <div className="mx-auto max-w-page">
-          <Reveal><Eyebrow>Now / 当前关注</Eyebrow></Reveal>
-          <div className="mt-6 grid border-l border-t border-[var(--color-border)] md:grid-cols-2">
-            {ABOUT_PROFILE.focus.map((item) => (
-              <Reveal key={item.title}>
-                <article className="min-h-44 border-b border-r border-[var(--color-border)] p-6 md:p-8">
-                  <p className="text-sm font-semibold text-[var(--color-text)]">{item.title}</p>
-                  <p className="mt-4 max-w-[30ch] text-[1rem] leading-[1.8] text-text-muted">{item.content}</p>
-                </article>
-              </Reveal>
+        <section aria-labelledby="about-skills" className={styles.section}>
+          <Heading id="about-skills" icon="fenxiang">
+            Skills
+          </Heading>
+          <div className={styles.card}>
+            <dl className={styles.matrix}>
+              {ABOUT_CORE_SKILLS.map(({ label, tags }) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>
+                    <Tags values={tags} withIcons />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        <section aria-labelledby="about-tools" className={styles.section}>
+          <Heading id="about-tools" icon="banshou">
+            Tools
+          </Heading>
+          <dl className={clsx(styles.card, styles.tools)}>
+            {ABOUT_TOOL_GROUPS.map(({ label, icon, tags }) => (
+              <div key={label}>
+                <dt>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d={toolGroupPaths[icon]} />
+                  </svg>
+                  {label}
+                </dt>
+                <dd>
+                  <Tags values={tags} withIcons />
+                </dd>
+              </div>
             ))}
-          </div>
-          <Reveal>
-            <blockquote className="mt-12 max-w-[50rem] border-l-2 border-accent pl-5 text-[clamp(1.25rem,2.5vw,1.8rem)] font-semibold leading-[1.55] tracking-[-0.025em] text-[var(--color-text)]">
-              “{ABOUT_PROFILE.pointOfView}”
-            </blockquote>
-          </Reveal>
-        </div>
-      </section>
+          </dl>
+        </section>
 
-      <section className="border-b border-[var(--color-border)] px-6 py-14 md:py-20">
-        <div className="mx-auto grid max-w-page gap-12 lg:grid-cols-[0.68fr_1.32fr] lg:gap-16">
-          <Reveal>
-            <div className="lg:sticky lg:top-24">
-              <Eyebrow>Capability / 能力地图</Eyebrow>
-              <h2 className="mt-4 text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold tracking-[-0.04em]">持续打磨的<br />全栈能力</h2>
-            </div>
-          </Reveal>
-          <div className="divide-y divide-[var(--color-border)] border-t border-[var(--color-border)]">
-            {ABOUT_CORE_SKILLS.map((group) => (
-              <Reveal key={group.label}>
-                <article className="grid gap-4 py-6 md:grid-cols-[10rem_1fr] md:gap-8">
-                  <h3 className="text-sm font-semibold text-[var(--color-text)]">{group.label}</h3>
-                  <div className="flex flex-wrap gap-2">
-                    {group.tags.map((tag) => <Tag key={tag} variant="accent">{tag}</Tag>)}
-                  </div>
+        <section aria-labelledby="about-motto" className={styles.section}>
+          <Heading id="about-motto" icon="xiaoxi">
+            Personal Motto
+          </Heading>
+          <blockquote className={clsx(styles.card, styles.quote)}>
+            {/* <span aria-hidden="true">“</span> */}
+            <p>“There is nothing noble in being superior to your fellow man; true nobility is being superior to your former self”</p>
+          </blockquote>
+        </section>
+
+        {internships.length > 0 && (
+          <section aria-labelledby="about-internships" className={styles.section}>
+            <Heading id="about-internships" icon="wenjian">
+              Internships
+            </Heading>
+            <div className={styles.stack}>
+              {internships.map(({ company, role, period, desc }) => (
+                <article key={`${company}-${role}-${period}`} className={styles.card}>
+                  <h3>{role}</h3>
+                  <p className={styles.muted}>
+                    {company} · {period}
+                  </p>
+                  <DetailList items={desc} />
                 </article>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="px-6 py-14 md:py-20">
-        <div className="mx-auto grid max-w-page gap-12 lg:grid-cols-2 lg:gap-16">
-          <div>
-            <Reveal><Eyebrow>Toolkit / 工作方式</Eyebrow></Reveal>
-            <div className="mt-6 space-y-5">
-              {ABOUT_TOOL_GROUPS.map((group) => (
-                <Reveal key={group.label}>
-                  <div>
-                    <h3 className="mb-2 text-sm font-semibold text-[var(--color-text)]">{group.label}</h3>
-                    <div className="flex flex-wrap gap-2">
-                      {group.tags.map((tag) => <Tag key={tag}>{tag}</Tag>)}
-                    </div>
-                  </div>
-                </Reveal>
               ))}
             </div>
-          </div>
-          <div className="space-y-12">
-            <div>
-              <Reveal><Eyebrow>Education / 教育</Eyebrow></Reveal>
-              <div className="mt-6"><EducationList items={ABOUT_EDUCATION} /></div>
+          </section>
+        )}
+
+        <section id="projects" aria-labelledby="about-projects" className={styles.section}>
+          <Heading id="about-projects" icon="wenjian">
+            Projects
+          </Heading>
+          {projects.length > 0 ? (
+            <div className={styles.stack}>
+              {projects.map((project) => (
+                <ProjectCard key={project.title} project={project} homeProjects={homeProjects} />
+              ))}
             </div>
-            <Reveal>
-              <div className="border-t border-[var(--color-border)] pt-7">
-                <Eyebrow>Contact / 联系</Eyebrow>
-                <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium">
-                  <motion.a href="mailto:ljw15875758942@163.com" className="text-text-muted hover:text-accent" whileHover={{ x: 3 }} whileTap={{ scale: 0.97 }} transition={springBtn}>ljw15875758942@163.com</motion.a>
-                  <motion.a href="https://github.com/luo6667" target="_blank" rel="noreferrer" className="text-text-muted hover:text-accent" whileHover={{ x: 3 }} whileTap={{ scale: 0.97 }} transition={springBtn}>GitHub ↗</motion.a>
-                  <motion.a href="/blog" className="text-text-muted hover:text-accent" whileHover={{ x: 3 }} whileTap={{ scale: 0.97 }} transition={springBtn}>博客文章 →</motion.a>
-                </div>
-              </div>
-            </Reveal>
+          ) : (
+            <p className={clsx(styles.card, styles.muted)}>暂无项目经历。</p>
+          )}
+        </section>
+
+        {contributions.items.length > 0 && (
+          <section aria-labelledby="about-contributions" className={styles.section}>
+            <div className={styles.sectionBar}>
+              <Heading id="about-contributions" icon="GitHub">
+                Open Source Contributions
+              </Heading>
+              {contributions.more && (
+                <Link className={styles.textLink} href="/home#open-source">
+                  全部贡献 <span aria-hidden="true">→</span>
+                </Link>
+              )}
+            </div>
+            <div className={styles.columns}>
+              {contributions.items.map(({ repo, intro, pr, language }) => (
+                <article key={`${repo}-${pr}`} className={clsx(styles.card, styles.contribution)}>
+                  <div className={styles.projectHeading}>
+                    <h3>
+                      <a href={`https://github.com/${repo}`} target="_blank" rel="noreferrer">
+                        {repo}
+                      </a>
+                    </h3>
+                    {language && <span className={styles.badge}>{language}</span>}
+                  </div>
+                  <p>{intro}</p>
+                  <a
+                    className={styles.textLink}
+                    href={`https://github.com/${repo}/pull/${encodeURIComponent(pr)}`}
+                    aria-label={`查看 ${repo} 的 PR #${pr}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    查看 PR <span aria-hidden="true">↗</span>
+                  </a>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section aria-labelledby="about-contact" className={styles.section}>
+          <Heading id="about-contact" icon="youjian">
+            Contact
+          </Heading>
+          <div className={styles.contact}>
+            <a href="mailto:ljw15875758942@163.com">
+              <SiteIcon name="youjian" /> ljw15875758942@163.com
+            </a>
+            <a href="https://github.com/luo6667" target="_blank" rel="noreferrer">
+              <SiteIcon name="GitHub" /> GitHub{' '}
+              <span aria-hidden="true">↗</span>
+            </a>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </main>
-  );
+  )
 }

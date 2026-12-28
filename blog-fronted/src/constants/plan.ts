@@ -3,7 +3,7 @@ import type { PlanContent, PlanItemStatus } from '@/types/api';
 /** 规划页在接口不可用时展示的兜底内容。正常内容由后台维护。 */
 export const PLAN_CONTENT: PlanContent = {
   title: '学习 Go',
-  summary: '从语言基础走向服务端项目实践，建立可独立交付的 Go 开发能力。',
+  summary: '从前端开发起步，深入 Go 后端与数据库，逐步走向全栈开发',
   stages: [
     {
       id: 'go-basics',

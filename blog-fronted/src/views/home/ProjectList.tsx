@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import QueryProvider from '@/components/providers/QueryProvider'
 import { openSourceApi } from '@/lib/api'
 
 import ProjectCard from './ProjectCard'
@@ -9,6 +10,10 @@ const pageButton =
   'size-8 cursor-pointer rounded-md text-sm text-text-secondary hover:bg-accent/10 disabled:cursor-default disabled:opacity-40 focus-visible:outline-accent'
 
 export default function ProjectList() {
+  return <QueryProvider><ProjectResults /></QueryProvider>
+}
+
+function ProjectResults() {
   const [page, setPage] = useState(1)
   const query = useQuery({
     queryKey: ['open-source', 'merged', page],

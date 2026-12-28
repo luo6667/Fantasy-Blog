@@ -1,4 +1,6 @@
 .diagram {
+  --branch-focus: var(--color-paper-olive);
+
   width: calc(100% + 3rem);
   margin: 0.4rem -1.5rem;
   align-self: center;
@@ -8,6 +10,15 @@
 .trace {
   opacity: 0;
   stroke-dasharray: 1 101;
+}
+
+:is([data-layout='lead'], [data-layout='wide']) > .diagram {
+  --branch-card-bg: var(--color-surface);
+  --branch-main: color-mix(in srgb, #ad794c 75%, var(--home-ink));
+  --branch-far: color-mix(in srgb, #a88a6d 80%, var(--home-ink));
+  --branch-upper: color-mix(in srgb, #c48d48 85%, var(--home-ink));
+  --branch-lower: color-mix(in srgb, #9d7654 70%, var(--home-ink));
+  --branch-node: color-mix(in srgb, #ad794c 65%, var(--home-ink));
 }
 
 [data-layout='grid'] .diagram {
@@ -48,10 +59,6 @@
 
 [data-layout='pair'] > .diagram g circle {
   fill: var(--color-surface);
-  stroke: currentColor;
-}
-
-[data-layout='pair'] > .diagram .trace {
   stroke: currentColor;
 }
 

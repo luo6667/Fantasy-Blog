@@ -133,7 +133,7 @@ export interface UploadResult {
 
 /** 站点内容 key：简历页内容 + 首页精选项目 + 规划页路线图 */
 export type SiteContentKey =
-  'education' | 'skills' | 'internships' | 'resumeProjects' | 'evaluation' | 'homeProjects' | 'homeFeaturedArticles' | 'plan'
+  'education' | 'skills' | 'internships' | 'resumeProjects' | 'homeProjects' | 'homeFeaturedArticles' | 'plan'
 
 /** 教育背景项 */
 export interface EducationItem {
@@ -147,6 +147,8 @@ export interface EducationItem {
 export interface ResumeProjectItem {
   title: string
   meta: string
+  summary?: string
+  cover?: string
   desc: string[]
 }
 
@@ -195,6 +197,26 @@ export interface PlanGoal {
   status: PlanItemStatus
 }
 
+export interface PlanWeeklyGoal {
+  id: string
+  /** 北京时间所在周的周一，格式为 YYYY-MM-DD。 */
+  week: string
+  title: string
+  done: boolean
+}
+
+export type PlanQuestionStatus = 'research' | 'active' | 'resolved'
+export type PlanQuestionCategory = 'frontend' | 'backend' | 'database' | 'http' | 'ai-agent'
+
+export interface PlanQuestion {
+  id: string
+  title: string
+  status: PlanQuestionStatus
+  nextStep: string
+  answer?: string
+  category?: PlanQuestionCategory
+}
+
 /** 一个总目标下的阶段性目标；状态和进度由子目标实时计算，不写入数据。 */
 export interface PlanStage {
   id: string
@@ -205,6 +227,7 @@ export interface PlanStage {
   goals: PlanGoal[]
   /** 后台手动指定的当前阶段；同一时间最多一个为 true，缺省时按推进状态自动推导。 */
   current?: boolean
+  articleIds?: string[]
 }
 
 /** 规划页唯一的总目标。 */
@@ -212,6 +235,8 @@ export interface PlanContent {
   title: string
   summary: string
   stages: PlanStage[]
+  weeklyGoals?: PlanWeeklyGoal[]
+  questions?: PlanQuestion[]
 }
 
 /** 各 key 对应的内容值 */

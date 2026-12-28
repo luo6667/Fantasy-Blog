@@ -1,13 +1,18 @@
 'use client'
 
 import { usePathname, useRouter } from 'next/navigation'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 
-import { NAV_TABS } from '@/constants'
+import { NAV_TABS } from '@/constants/nav'
 
 import styles from './Terminal.module.css'
 
 type Phase = 'loading' | 'slow' | 'done' | 'offline'
+const NavigationTarget = createContext('')
+
+export function useNavigationTarget() {
+  return useContext(NavigationTarget)
+}
 
 function isPublicTarget(url: URL | HTMLAnchorElement, current: string) {
   return (
@@ -91,14 +96,15 @@ export function RetryMessage({ retry, pending = false }: { retry: () => void; pe
 
 export default function NavigationFeedback({
   children,
-  onTarget,
+  header,
 }: {
   children: ReactNode
-  onTarget?: (url: string) => void
+  header?: ReactNode
 }) {
   const pathname = usePathname()
   const router = useRouter()
   const [phase, setPhase] = useState<Phase | null>(null)
+  const [pendingPath, setPendingPath] = useState('')
   const target = useRef('')
   const content = useRef<HTMLDivElement>(null)
 
@@ -118,7 +124,7 @@ export default function NavigationFeedback({
     if (target.current) {
       target.current = ''
       finish = window.setTimeout(() => {
-        onTarget?.('')
+        setPendingPath('')
         // 服务端错误边界也会提交目标地址，失败时不播报“加载完成”。
         if (content.current?.querySelector('[data-navigation-error]')) {
           setPhase(null)
@@ -137,7 +143,7 @@ export default function NavigationFeedback({
       target.current = ''
       // 跳出路由自身的 React transition，等待期间也能立即更新高亮。
       highlight = window.setTimeout(() => {
-        onTarget?.(target.current ? url.pathname : '')
+        setPendingPath(target.current ? url.pathname : '')
         setPhase(null)
       }, 0)
       if (!isPublicTarget(url, pathname)) {
@@ -178,7 +184,7 @@ export default function NavigationFeedback({
       event.preventDefault()
       clear()
       target.current = link.pathname + link.search + link.hash
-      onTarget?.(link.pathname)
+      setPendingPath(link.pathname)
       setPhase('offline')
     }
 
@@ -191,11 +197,12 @@ export default function NavigationFeedback({
       document.removeEventListener('click', offline, true)
       window.removeEventListener('offline', failPending)
     }
-  }, [pathname, onTarget])
+  }, [pathname])
 
   const busy = phase === 'loading' || phase === 'slow'
   return (
     <>
+      {header && <NavigationTarget.Provider value={pendingPath}>{header}</NavigationTarget.Provider>}
       <div ref={content} inert={busy || phase === 'offline'} aria-busy={busy}>
         {children}
       </div>

@@ -1,11 +1,12 @@
-import { AntdRegistry } from '@ant-design/nextjs-registry';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 
+import QueryProvider from '@/components/providers/QueryProvider';
+import { PLAN_CONTENT } from '@/constants/plan';
 import { siteContentApi } from '@/lib/api';
 import { siteContentKeys } from '@/lib/queryKeys';
 import { blogMetadata } from '@/lib/seo';
-import { SITE_CONTENT_FALLBACKS } from '@/lib/siteContentFallbacks';
 import Plan from '@/views/plan';
+import { planWeekStart } from '@/views/plan/planData';
 
 /** 规划页 SEO（服务端渲染） */
 export const metadata = blogMetadata('/plan', '规划 · Fantasy', '个人成长与学习路线图：阶段目标、当前进展与长期方向');
@@ -20,6 +21,7 @@ export const dynamic = 'force-dynamic';
  * - 后端未启动 / 查询失败时吞掉错误，客户端 useQuery 会自行加载并回退默认常量。
  */
 export default async function PlanPage() {
+  const initialWeek = planWeekStart(new Date());
   const qc = new QueryClient();
   await qc
     .query({
@@ -31,14 +33,14 @@ export default async function PlanPage() {
     })
     .catch(() => {
       // 后端未启动 / 查询失败：写入默认值，避免服务端与客户端首屏不一致
-      qc.setQueryData(siteContentKeys.byKey('plan'), SITE_CONTENT_FALLBACKS.plan);
+      qc.setQueryData(siteContentKeys.byKey('plan'), PLAN_CONTENT);
     });
 
   return (
-    <HydrationBoundary state={dehydrate(qc)}>
-      <AntdRegistry>
-        <Plan />
-      </AntdRegistry>
-    </HydrationBoundary>
+    <QueryProvider>
+      <HydrationBoundary state={dehydrate(qc)}>
+        <Plan initialWeek={initialWeek} />
+      </HydrationBoundary>
+    </QueryProvider>
   );
 }

@@ -1,4 +1,66 @@
-import type { PlanContent, PlanGoal, PlanItemStatus, PlanStage } from '@/types/api';
+import type { PlanContent, PlanGoal, PlanItemStatus, PlanQuestion, PlanStage, PlanWeeklyGoal } from '@/types/api';
+
+export const PLAN_QUESTION_CATEGORIES = [
+  { value: 'frontend', label: '前端' },
+  { value: 'backend', label: '后端' },
+  { value: 'database', label: '数据库' },
+  { value: 'http', label: 'HTTP' },
+  { value: 'ai-agent', label: 'AI Agent' },
+] as const;
+
+export const PLAN_QUESTION_STATUS = {
+  research: '待研究',
+  active: '进行中',
+  resolved: '已解决',
+} as const;
+
+const dayMs = 24 * 60 * 60 * 1000;
+const beijingOffsetMs = 8 * 60 * 60 * 1000;
+
+export function planWeekStart(now: Date, offset = 0): string {
+  const day = new Date(now.getTime() + beijingOffsetMs);
+  const daysSinceMonday = (day.getUTCDay() + 6) % 7;
+  day.setUTCDate(day.getUTCDate() - daysSinceMonday + offset * 7);
+  return day.toISOString().slice(0, 10);
+}
+
+export function nextPlanWeekTime(now: Date): number {
+  return Date.parse(planWeekStart(now, 1)) - beijingOffsetMs;
+}
+
+export function isPlanWeek(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && planWeekStart(date) === value;
+}
+
+export function formatPlanWeek(week: string): string {
+  const sunday = new Date(Date.parse(week) + 6 * dayMs).toISOString().slice(0, 10);
+  return `${week} 至 ${sunday}`;
+}
+
+function normalizeWeeklyGoal(raw: Partial<PlanWeeklyGoal> | null, stage: number, index: number): PlanWeeklyGoal[] {
+  if (typeof raw?.week !== 'string' || !isPlanWeek(raw.week) || typeof raw.title !== 'string') return [];
+  return [{
+    id: typeof raw.id === 'string' && raw.id ? raw.id : `weekly-${String(stage)}-${String(index)}`,
+    week: raw.week,
+    title: raw.title,
+    done: raw.done === true,
+  }];
+}
+
+function normalizeQuestion(raw: Partial<PlanQuestion> | null, stage: number, index: number): PlanQuestion[] {
+  if (typeof raw?.title !== 'string') return [];
+  const category = PLAN_QUESTION_CATEGORIES.find((item) => item.value === raw.category)?.value;
+  return [{
+    id: typeof raw.id === 'string' && raw.id ? raw.id : `question-${String(stage)}-${String(index)}`,
+    title: raw.title,
+    status: raw.status === 'active' || raw.status === 'resolved' ? raw.status : 'research',
+    nextStep: typeof raw.nextStep === 'string' ? raw.nextStep : '',
+    ...(typeof raw.answer === 'string' && raw.answer.trim() && { answer: raw.answer }),
+    ...(category && { category }),
+  }];
+}
 
 export type PlanProgress = {
   done: number;
@@ -30,13 +92,34 @@ export function normalizePlanContent(value: unknown, fallback: PlanContent): Pla
 
   const raw = value as Partial<PlanContent>;
   if (!Array.isArray(raw.stages)) return fallback;
+  const summary = typeof raw.summary === 'string' ? raw.summary : fallback.summary;
+  const legacySummary = /^从浏览器基础到\s*Go\s*后端、数据层与工程交付的完整成长路线[。.]?$/.test(summary.trim());
   const stages = raw.stages as unknown[];
+  const weeklyGoals = Array.isArray(raw.weeklyGoals)
+    ? raw.weeklyGoals.flatMap((goal, index) => normalizeWeeklyGoal(goal, -1, index))
+    : stages.flatMap((stage, stageIndex) => {
+      const item = stage as { weeklyGoals?: Partial<PlanWeeklyGoal>[] } | null;
+      return Array.isArray(item?.weeklyGoals)
+        ? item.weeklyGoals.flatMap((goal, index) => normalizeWeeklyGoal(goal, stageIndex, index))
+        : [];
+    });
+  const questions = Array.isArray(raw.questions)
+    ? raw.questions.flatMap((question, index) => normalizeQuestion(question, -1, index))
+    : stages.flatMap((stage, stageIndex) => {
+      const item = stage as { questions?: Partial<PlanQuestion>[] } | null;
+      return Array.isArray(item?.questions)
+        ? item.questions.flatMap((question, index) => normalizeQuestion(question, stageIndex, index))
+        : [];
+    });
 
   return {
     title: typeof raw.title === 'string' ? raw.title : fallback.title,
-    summary: typeof raw.summary === 'string' ? raw.summary : fallback.summary,
+    summary: legacySummary ? fallback.summary : summary,
     stages: stages.map((stage, stageIndex) => {
       const item = stage && typeof stage === 'object' ? stage as Partial<PlanStage> : {};
+      const articleIds = Array.isArray(item.articleIds)
+        ? [...new Set(item.articleIds.filter((id) => typeof id === 'string' && /^[0-9a-f]{24}$/.test(id)))]
+        : [];
       return {
         id: typeof item.id === 'string' && item.id ? item.id : `stage-${String(stageIndex)}`,
         order: typeof item.order === 'number' && Number.isInteger(item.order) && item.order > 0 ? item.order : stageIndex + 1,
@@ -45,9 +128,12 @@ export function normalizePlanContent(value: unknown, fallback: PlanContent): Pla
         goals: Array.isArray(item.goals)
           ? item.goals.map((goal, goalIndex) => normalizeGoal(goal, stageIndex, goalIndex))
           : [],
-        current: item.current === true,
+        ...(item.current === true && { current: true }),
+        ...(articleIds.length > 0 && { articleIds }),
       };
     }),
+    ...(weeklyGoals.length > 0 && { weeklyGoals }),
+    ...(questions.length > 0 && { questions }),
   };
 }
 

@@ -1,12 +1,6 @@
 export { default as BgOrbs } from './BgOrbs';
-export { default as CursorGlow } from './CursorGlow';
-export { default as EducationList } from './EducationList';
 export { default as GitHubContributions } from './GitHubContributions';
 export { default as MdxContent } from './MdxContent';
-export { default as MotionLink } from './MotionLink';
-export { default as Reveal } from './Reveal';
 export { default as SafeImg } from './SafeImg';
 export { default as ScrollProgress } from './ScrollProgress';
-export { default as SectionHeading } from './SectionHeading';
 export { default as Tag } from './Tag';
-export { default as TiltCard } from './TiltCard';

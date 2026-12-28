@@ -50,7 +50,7 @@ const emptyProject = (order: number): HomeProjectItem => ({
 /**
  * 首页精选项目编辑器
  *
- * 支持封面、类别、年份、简介、外链与排序；最多 4 个项目可标记为「精选」。
+ * 支持封面、类别、年份、简介、外链与排序；最多 3 个项目可标记为「精选」。
  */
 export default function HomeProjectEditor({ value }: { value: HomeProjectItem[] | undefined }) {
   const normalized = useMemo(() => normalize(value as StoredProject[] | undefined), [value]);
@@ -125,7 +125,7 @@ export default function HomeProjectEditor({ value }: { value: HomeProjectItem[] 
   return (
     <EditorCard
       title="首页精选项目"
-      desc="首页「精选作品」区块：封面、类别、年份、简介、标签与外链；最多 4 个项目标记为精选。"
+      desc="首页「精选作品」区块：封面、类别、年份、简介、标签与外链；最多 3 个项目标记为精选。"
       footer={
         <SaveBar
           dirty={dirty}
@@ -141,7 +141,8 @@ export default function HomeProjectEditor({ value }: { value: HomeProjectItem[] 
       }
     >
       <p className="text-xs text-text-muted">
-        当前精选 {featuredCount} / 4。首页按「精选」筛选，并按排序值从小到大展示。
+        当前精选 {featuredCount} / 3。首页按排序值从小到大展示最多 3 个精选项目。
+        {featuredCount > 3 && ' 请取消多余的精选标记后保存。'}
       </p>
       {draft.map((item, i) => (
         <div key={i} className="space-y-3 rounded-lg border border-[var(--color-border-light)] p-4">
@@ -269,6 +270,7 @@ export default function HomeProjectEditor({ value }: { value: HomeProjectItem[] 
               <input
                 type="checkbox"
                 checked={item.featured}
+                disabled={!item.featured && featuredCount >= 3}
                 onChange={(e) => {
                   update(i, { featured: e.target.checked });
                 }}

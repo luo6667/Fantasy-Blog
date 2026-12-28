@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 
+import SiteIcon from '@/components/common/SiteIcon';
 import type { ContributionDay, ContributionsData } from '@/lib/contributions';
 
 /** 每周 7 行对应 周日..周六；行标签只在 一/三/五 显示 */
@@ -100,8 +101,8 @@ export default function GitHubContributions({
           target="_blank" rel="noreferrer"
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--color-text)] transition-colors hover:text-accent"
         >
-          <i className="iconfont icon-GitHub" />
-          代码足迹 · GitHub × Gitee
+          <SiteIcon name="GitHub" />
+          <span className="paper-handwriting text-lg">代码足迹</span> · GitHub × Gitee
         </Link>
         <span className="text-xs text-text-muted">GitHub {data.github.total} · Gitee {data.gitee.total}</span>
       </div>

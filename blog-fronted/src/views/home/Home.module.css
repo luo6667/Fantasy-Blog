@@ -1,0 +1,95 @@
+.page {
+  --home-paper: var(--color-paper);
+  --home-card: var(--color-paper-surface);
+  --home-border: var(--color-paper-border);
+  --home-ink: var(--color-paper-ink);
+  --home-green: var(--color-paper-olive);
+  --home-highlight: #e0e3a9;
+  --home-coding-bg: #e5e4b5;
+  --home-coding-ink: #384909;
+  --home-coding-rays: #718a23;
+  --home-tag: var(--color-paper-tag);
+  --home-terminal: #43301f;
+  --home-terminal-ink: #fff6df;
+  --home-terminal-accent: #cce78b;
+  --home-progress-track: var(--color-paper-tag);
+  --home-progress-fill: var(--home-green);
+
+  background: radial-gradient(ellipse at 75% 0%, var(--color-paper-glow) 0%, transparent 42rem), var(--home-paper);
+}
+
+:global([data-theme='dark']) .page {
+  --home-highlight: #374628;
+  --home-coding-bg: #3d4826;
+  --home-coding-ink: #e4efb5;
+  --home-coding-rays: #afc96d;
+  --home-terminal: #302a21;
+}
+
+.container {
+  max-width: 960px;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2rem);
+}
+
+.heroTitle {
+  font-size: clamp(2.5rem, 5.5vw, 3.9rem);
+}
+
+.motto {
+  color: var(--color-text-muted);
+  font-size: 1.02rem;
+  line-height: 1.5;
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  color: var(--home-ink);
+  font-size: clamp(1.25rem, 2.4vw, 1.55rem);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.card {
+  border: 1px solid var(--home-border);
+  border-radius: 0.75rem;
+  background: var(--home-card);
+}
+
+.blueAccent {
+  --color-accent: #1646b8;
+  --color-on-accent: #ffffff;
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 10%, transparent);
+}
+
+:global([data-theme='dark']) .blueAccent {
+  --color-accent: #8fa9ff;
+  --color-on-accent: #14120f;
+}
+
+.progress {
+  display: block;
+  width: 100%;
+  height: 0.55rem;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--home-progress-track);
+}
+
+.progress::-webkit-progress-bar {
+  background: var(--home-progress-track);
+}
+
+.progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--home-progress-fill);
+}
+
+.progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--home-progress-fill);
+}
