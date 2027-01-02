@@ -36,7 +36,7 @@ function BlogIcon({ path }: { path: string }) {
 }
 
 function BlogCat() {
-  const [image, visible] = useVisibleMotion<HTMLImageElement>();
+  const [image, visible] = useVisibleMotion<HTMLImageElement>(1800);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const animated = loaded && visible && !failed;
@@ -51,6 +51,7 @@ function BlogCat() {
       width={480}
       height={265}
       unoptimized
+      fetchPriority={animated ? 'low' : 'auto'}
       onLoad={() => { setLoaded(true); }}
       onError={() => { if (animated) setFailed(true); }}
     />

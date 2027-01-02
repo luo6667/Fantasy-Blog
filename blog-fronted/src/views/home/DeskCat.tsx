@@ -8,7 +8,7 @@ import { useVisibleMotion } from '@/hooks/useVisibleMotion'
 import styles from './DeskCat.module.css'
 
 export default function DeskCat() {
-  const [scene, visible] = useVisibleMotion<HTMLElement>()
+  const [scene, visible] = useVisibleMotion<HTMLElement>(1800)
   const [failed, setFailed] = useState(false)
   const [posterLoaded, setPosterLoaded] = useState(false)
   const animated = posterLoaded && visible && !failed

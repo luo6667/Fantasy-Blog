@@ -51,7 +51,7 @@
 
 .paper-hero-title,
 .paper-handwriting {
-  font-family: var(--font-site-handwriting), var(--font-sans);
+  font-family: "Site Handwriting", var(--font-sans);
   font-weight: 400;
   font-synthesis-weight: none;
   letter-spacing: 0;
