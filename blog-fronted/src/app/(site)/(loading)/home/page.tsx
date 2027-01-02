@@ -6,8 +6,8 @@ import { blogMetadata } from '@/lib/seo'
 import HomeView, { featuredProjects } from '@/views/home'
 import FeaturedPosts from '@/views/home/FeaturedPosts'
 import InProgress from '@/views/home/InProgress'
-import LazyPractice from '@/views/home/LazyPractice'
 import OpenSource from '@/views/home/OpenSource'
+import Practice from '@/views/home/Practice'
 import SelectedWork from '@/views/home/SelectedWork'
 import { normalizePlanContent } from '@/views/plan/planData'
 
@@ -45,7 +45,7 @@ export default function HomePage() {
       posts={<Suspense fallback={<div className="min-h-48" aria-hidden="true" />}><Posts /></Suspense>}
       plan={<Suspense fallback={<div className="min-h-48" aria-hidden="true" />}><Plan /></Suspense>}
       openSource={<Suspense fallback={null}><OpenSourceSection /></Suspense>}
-      contributions={<LazyPractice />}
+      contributions={<Practice />}
     />
   )
 }

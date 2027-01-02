@@ -1,18 +1,22 @@
 # blog 站点 Nginx 参考配置（宝塔用户：把「网站 → 配置文件」里自动生成的
-# location / 段整段替换成本文件里的 upstream + location 段；证书路径用宝塔申请的即可）
+# upstream 和 proxy_cache_path 放在 http 上下文，location 放在现有 HTTPS server 内。
+# 证书、HTTP/3 和宝塔已有站点设置沿用现网配置。
 #
 # 要点：
 #   1. 整站反代到 Next.js 的 3000 端口即可 —— /api 与 /uploads 由 next.config.ts
 #      的 rewrites 内部转发到 4000，Nginx 不需要按路径分发；
 #   2. upstream 开 keepalive：避免每个请求都重新和 Node 建连；
-#   3. /_next/static 与 /uploads 内容寻址/文件名唯一，缓存一年 immutable；
-#      HTML 与 /api 不缓存（ISR 的缓存由 Next 自己 + 后端 on-demand revalidate 控制）；
+#   3. 仅构建静态资源使用 Nginx 共享缓存。上传、带版本媒体沿用源站缓存头；
+#      HTML 和 RSC 由 Next ISR 管理，/api 不被代理缓存；
 #   4. 4000 端口不要对外开放，只允许 127.0.0.1。
 
 upstream blog_next {
     server 127.0.0.1:3000;
     keepalive 32;
 }
+
+proxy_cache_path /var/cache/nginx/fantasy-assets levels=1:2 keys_zone=fantasy_assets:10m
+                 inactive=14d max_size=512m use_temp_path=off;
 
 server {
     listen 80;
@@ -47,12 +51,12 @@ server {
 
     # 文本资源统一 gzip；若装了 brotli 模块，可再加 `brotli on; brotli_types ...;`
     gzip on;
-    gzip_comp_level 6;
+    gzip_comp_level 4;
     gzip_min_length 1024;
     gzip_vary on;
     gzip_proxied any;
     gzip_types text/plain text/css application/javascript application/json
-               application/manifest+json image/svg+xml text/xml application/xml;
+               application/manifest+json image/svg+xml text/xml application/xml text/x-component;
 
     # 独立于应用发布目录，只公开站长平台指定格式的验证文件。
     location ~ "^/(?:baidu_verify_[A-Za-z0-9_-]+\.html|google[A-Za-z0-9_-]+\.html|BingSiteAuth\.xml)$" {
@@ -73,6 +77,7 @@ server {
     }
 
     location / {
+        proxy_cache off;
         proxy_pass http://blog_next;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
@@ -85,35 +90,41 @@ server {
         proxy_read_timeout 30s;
     }
 
-    # Next 产物带内容哈希：缓存一年
-    location /_next/static/ {
+    # Next 的哈希产物可跨访问复用，缓存寿命采用源站 Cache-Control。
+    location ^~ /_next/static/ {
         proxy_pass http://blog_next;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header Connection "";
-        expires 1y;
-        add_header Cache-Control "public, immutable";
+        proxy_cache fantasy_assets;
+        proxy_cache_key "$scheme|$host|$request_uri";
+        proxy_cache_bypass $http_authorization;
+        proxy_no_cache $http_authorization;
+        proxy_cache_lock on;
+        proxy_cache_revalidate on;
+        add_header X-Asset-Cache $upstream_cache_status;
     }
 
     # 上传图片文件名唯一（时间戳 + UUID）：缓存一年，并禁止 MIME 嗅探
-    location /uploads/ {
+    location ^~ /uploads/ {
+        proxy_cache off;
         proxy_pass http://blog_next;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header Connection "";
-        expires 1y;
-        add_header Cache-Control "public, immutable";
-        add_header X-Content-Type-Options "nosniff";
+        # Go 提供 immutable、nosniff 与按查询参数 w 选择的图片变体。
     }
 
-    # 管理端接口与写操作：不缓存
-    location /api/ {
+    # 保留 Go 的客户端 IP 和 Next 的 ISR 刷新路由，所有 API 绕过代理缓存。
+    location ^~ /api/ {
+        proxy_cache off;
         proxy_pass http://blog_next;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header Connection "";
-        add_header Cache-Control "no-store";
+        proxy_hide_header Cache-Control;
+        add_header Cache-Control "no-store" always;
     }
 }

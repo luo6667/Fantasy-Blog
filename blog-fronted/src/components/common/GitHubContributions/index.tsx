@@ -52,35 +52,28 @@ export default function GitHubContributions({
 }) {
   const githubDays = data?.github.days ?? [];
   const giteeDays = data?.gitee.days ?? [];
-  if (!data || (githubDays.length === 0 && giteeDays.length === 0)) return null;
+  if (!data?.startDate || !data.endDate || (githubDays.length === 0 && giteeDays.length === 0)) return null;
 
-  const currentYear = String(new Date().getFullYear());
-  const byDate = new Map<string, Pick<Cell, 'github' | 'gitee'>>();
-  for (const day of githubDays.filter((item) => item.date.startsWith(currentYear))) byDate.set(day.date, { ...(byDate.get(day.date) ?? {}), github: day });
-  for (const day of giteeDays.filter((item) => item.date.startsWith(currentYear))) byDate.set(day.date, { ...(byDate.get(day.date) ?? {}), gitee: day });
-  const days = [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b));
+  const githubByDate = new Map(githubDays.map(day => [day.date, day]));
+  const giteeByDate = new Map(giteeDays.map(day => [day.date, day]));
 
-  // —— 预处理：按周分组（列），格子定位到 weekday(0=周日 .. 6=周六) ——
-  const firstDay = days[0]?.[1].github ?? days[0]?.[1].gitee;
-  if (!firstDay) return null;
-  const start = new Date(`${firstDay.date}T00:00:00Z`);
-  const startWeekday = start.getUTCDay();
+  // 按接口给出的范围逐日填格，首尾两周超出范围的位置留空。
+  const cursor = new Date(`${data.startDate}T00:00:00Z`);
+  const end = new Date(`${data.endDate}T00:00:00Z`);
+  const cols: (Cell | null)[][] = [];
+  let col = Array<Cell | null>(7).fill(null);
+  for (; cursor <= end; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
+    const date = cursor.toISOString().slice(0, 10);
+    const weekday = cursor.getUTCDay();
+    const github = githubByDate.get(date);
+    const gitee = giteeByDate.get(date);
+    col[weekday] = { date, count: (github?.count ?? 0) + (gitee?.count ?? 0), github, gitee };
 
-  const weeks = new Map<number, (Cell | null)[]>();
-  for (const [date, pair] of days) {
-    const day = pair.github ?? pair.gitee;
-    if (!day) continue;
-    const dt = new Date(`${day.date}T00:00:00Z`);
-    const diff = Math.floor((dt.getTime() - start.getTime()) / 86_400_000);
-    const week = Math.floor((diff + startWeekday) / 7);
-    let col = weeks.get(week);
-    if (!col) {
+    if (weekday === 6 || date === data.endDate) {
+      cols.push(col);
       col = Array<Cell | null>(7).fill(null);
-      weeks.set(week, col);
     }
-    col[dt.getUTCDay()] = { date, count: (pair.github?.count ?? 0) + (pair.gitee?.count ?? 0), ...pair };
   }
-  const cols = [...weeks.entries()].sort((a, b) => a[0] - b[0]).map(([, col]) => col);
 
   // 列顶部月份：与该列首个有值日期所属月份匹配；与前一列相同时留空
   const monthLabel = (col: (Cell | null)[], prev: (Cell | null)[] | null): string => {
@@ -104,7 +97,9 @@ export default function GitHubContributions({
           <SiteIcon name="GitHub" />
           <span className="paper-handwriting text-lg">代码足迹</span> · GitHub × Gitee
         </Link>
-        <span className="text-xs text-text-muted">GitHub {data.github.total} · Gitee {data.gitee.total}</span>
+        <span className="text-xs text-text-muted">
+          近 365 天 · GitHub {githubDays.length ? data.github.total : '—'} · Gitee {giteeDays.length ? data.gitee.total : '—'}
+        </span>
       </div>
 
       <div className="min-w-0 overflow-x-auto">

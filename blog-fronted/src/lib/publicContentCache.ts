@@ -1,6 +1,6 @@
 import { revalidateTag, unstable_cache } from 'next/cache'
 
-import { articleApi, openSourceApi, siteContentApi, tagApi } from '@/lib/api'
+import { articleApi, contributionApi, openSourceApi, siteContentApi, tagApi } from '@/lib/api'
 import { BLOG_PAGE_SIZE } from '@/lib/blogPages'
 
 const homeTag = 'public-home'
@@ -30,6 +30,18 @@ export const getHomePlan = unstable_cache(
 export const getHomeOpenSource = unstable_cache(
   () => openSourceApi.home(),
   ['public-home-open-source'],
+  { tags: [homeTag], revalidate: cacheSeconds },
+)
+
+export const getHomeContributions = unstable_cache(
+  async () => {
+    const data = await contributionApi.get(AbortSignal.timeout(8000))
+    if (!data.startDate || !data.endDate || (!data.github.days.length && !data.gitee.days.length)) {
+      throw new Error('Contribution calendar is unavailable')
+    }
+    return data
+  },
+  ['public-home-contributions'],
   { tags: [homeTag], revalidate: cacheSeconds },
 )
 
