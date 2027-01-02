@@ -2,10 +2,8 @@ import { createHash } from 'node:crypto';
 
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { connection } from 'next/server';
 import { cache } from 'react';
 
-import QueryProvider from '@/components/providers/QueryProvider';
 import StructuredData from '@/components/StructuredData';
 import { ApiError } from '@/lib/api';
 import { getPublicArticle } from '@/lib/publicContentCache';
@@ -16,9 +14,14 @@ interface BlogDetailPageProps {
   params: Promise<{ id: string }>;
 }
 
+export const revalidate = 300;
+
+export function generateStaticParams() {
+  return [];
+}
+
 const getArticle = cache(async (id: string) => {
   try {
-    await connection();
     const { cover, ...article } = await getPublicArticle(id);
     const version = createHash('sha256')
       .update(JSON.stringify([article.title, article.primaryTag.name, cover, article.updatedAt]))
@@ -67,9 +70,7 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
   return (
     <>
       <StructuredData data={structuredData} />
-      <QueryProvider>
-        <BlogDetailView article={article} />
-      </QueryProvider>
+      <BlogDetailView article={article} />
     </>
   );
 }

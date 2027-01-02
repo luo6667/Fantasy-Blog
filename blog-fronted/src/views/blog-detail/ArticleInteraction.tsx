@@ -3,6 +3,7 @@
 import { type SyntheticEvent, useEffect, useRef, useState } from 'react'
 
 import { SafeImg } from '@/components/common'
+import QueryProvider from '@/components/providers/QueryProvider'
 import {
   useArticleCommentsQuery,
   useArticleReactionsQuery,
@@ -28,7 +29,11 @@ function displayName(name: string, login: string) {
 }
 
 /** 文章底部的 GitHub 表情与单层评论区。 */
-export default function ArticleInteraction({
+export default function ArticleInteraction({ articleID }: { articleID: string }) {
+  return <QueryProvider><Interaction articleID={articleID} /></QueryProvider>
+}
+
+function Interaction({
   articleID,
 }: {
   articleID: string

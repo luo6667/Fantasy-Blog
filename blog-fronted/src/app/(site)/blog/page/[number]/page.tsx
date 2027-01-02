@@ -4,6 +4,12 @@ import Listing, { listingMetadata } from '../../Listing';
 
 type Props = { params: Promise<{ number: string }> };
 
+export const revalidate = 300;
+
+export function generateStaticParams() {
+  return [];
+}
+
 async function pageNumber({ params }: Props) {
   const { number } = await params;
   if (number === '1') permanentRedirect('/blog');

@@ -1,6 +1,6 @@
 import { revalidateTag, unstable_cache } from 'next/cache'
 
-import { articleApi, siteContentApi, tagApi } from '@/lib/api'
+import { articleApi, openSourceApi, siteContentApi, tagApi } from '@/lib/api'
 import { BLOG_PAGE_SIZE } from '@/lib/blogPages'
 
 const homeTag = 'public-home'
@@ -24,6 +24,12 @@ export const getHomeProjects = unstable_cache(
 export const getHomePlan = unstable_cache(
   () => siteContentApi.get('plan', AbortSignal.timeout(2500)),
   ['public-home-plan'],
+  { tags: [homeTag], revalidate: cacheSeconds },
+)
+
+export const getHomeOpenSource = unstable_cache(
+  () => openSourceApi.home(),
+  ['public-home-open-source'],
   { tags: [homeTag], revalidate: cacheSeconds },
 )
 

@@ -1,9 +1,7 @@
-import { connection } from 'next/server'
 import { Suspense } from 'react'
 
 import { PLAN_CONTENT } from '@/constants/plan'
-import { openSourceApi } from '@/lib/api'
-import { getHomeArticles, getHomePlan, getHomeProjects } from '@/lib/publicContentCache'
+import { getHomeArticles, getHomeOpenSource, getHomePlan, getHomeProjects } from '@/lib/publicContentCache'
 import { blogMetadata } from '@/lib/seo'
 import HomeView, { featuredProjects } from '@/views/home'
 import FeaturedPosts from '@/views/home/FeaturedPosts'
@@ -18,6 +16,8 @@ export const metadata = blogMetadata(
   '首页 · Fantasy',
   '认识 Fantasy，浏览开发项目、精选技术文章和正在进行的学习计划。',
 )
+
+export const revalidate = 300
 
 async function Work() {
   const content = await getHomeProjects().catch(() => null)
@@ -34,14 +34,11 @@ async function Plan() {
 }
 
 async function OpenSourceSection() {
-  const data = await openSourceApi.home().catch(() => null)
+  const data = await getHomeOpenSource().catch(() => null)
   return data && <OpenSource data={data} />
 }
 
-export default async function HomePage() {
-  // Generate the shell at request time, without a Go server dependency at build time.
-  await connection()
-
+export default function HomePage() {
   return (
     <HomeView
       work={<Suspense fallback={<div id="work" className="min-h-64 scroll-mt-20 md:min-h-96" aria-hidden="true" />}><Work /></Suspense>}

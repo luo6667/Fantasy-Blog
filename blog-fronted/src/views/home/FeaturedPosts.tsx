@@ -24,6 +24,7 @@ export default function FeaturedPosts({ posts }: { posts: HomeArticle[] }) {
             <li key={post.id} className="flex flex-1">
               <Link
                 href={`/blog/${post.id}`}
+                prefetch={false}
                 className="group flex min-h-20 w-full min-w-0 items-center gap-2 py-3 focus-visible:outline-2 focus-visible:outline-[var(--home-ink)] sm:min-h-24 sm:gap-3 sm:py-3.5 lg:min-h-28 lg:gap-4"
               >
                 <time

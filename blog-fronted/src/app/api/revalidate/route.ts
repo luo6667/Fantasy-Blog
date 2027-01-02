@@ -33,6 +33,7 @@ export function POST(req: NextRequest) {
   for (const p of paths) {
     revalidatePublicContent(p);
     revalidatePath(p, p === '/blog/[id]' ? 'page' : undefined);
+    if (p === '/blog') revalidatePath('/blog/page/[number]', 'page');
   }
   return Response.json({ revalidated: true, paths });
 }

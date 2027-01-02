@@ -220,7 +220,7 @@ export default function Blog({
         {/* 文章列表 */}
         <div className="grid gap-3" aria-busy={loading}>
           {articles.map((post) => (
-            <Link key={post.id} href={`/blog/${post.id}`} aria-labelledby={`blog-post-${post.id}`} className={styles.articleLink}>
+            <Link key={post.id} href={`/blog/${post.id}`} prefetch={false} aria-labelledby={`blog-post-${post.id}`} className={styles.articleLink}>
               <article className={styles.article}>
                 <div className={styles.articleMeta}>
                   <time dateTime={post.date} className={styles.date}>

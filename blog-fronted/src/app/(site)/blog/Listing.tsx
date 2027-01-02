@@ -1,5 +1,4 @@
 import { notFound } from 'next/navigation';
-import { connection } from 'next/server';
 
 import QueryProvider from '@/components/providers/QueryProvider';
 import StructuredData from '@/components/StructuredData';
@@ -18,7 +17,6 @@ export function listingMetadata(page: number) {
 }
 
 export default async function Listing({ page }: { page: number }) {
-  await connection();
   const [articles, tags] = await Promise.all([
     getBlogArticles(page),
     getBlogTags().catch(() => null),

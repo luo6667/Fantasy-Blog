@@ -29,6 +29,24 @@ export default function CoverLinks() {
   }
   useEffect(() => cancelHover, [])
 
+  useEffect(() => {
+    const idleApi = window as Partial<Pick<Window, 'requestIdleCallback' | 'cancelIdleCallback'>>
+    let idle: number | undefined
+    function schedule() {
+      idle = idleApi.requestIdleCallback?.(() => {
+        const network = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+        if (!network || network.saveData || network.effectiveType !== '4g') return
+        if (navigator.onLine && !document.hidden) router.prefetch('/home')
+      })
+    }
+    if (document.readyState === 'complete') schedule()
+    else window.addEventListener('load', schedule, { once: true })
+    return () => {
+      window.removeEventListener('load', schedule)
+      if (idle !== undefined) idleApi.cancelIdleCallback?.(idle)
+    }
+  }, [router])
+
   function prepare(href: string) {
     cancelHover()
     if (navigator.onLine && !document.hidden) router.prefetch(href)

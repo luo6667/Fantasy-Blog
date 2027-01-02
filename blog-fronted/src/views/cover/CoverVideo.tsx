@@ -46,7 +46,7 @@ export default function CoverVideo() {
       }
       timer = window.setTimeout(() => {
         timer = undefined;
-        if (document.hidden || !navigator.onLine || reduced.matches || !video) return;
+        if (document.hidden || !navigator.onLine || reduced.matches) return;
         retried = true;
         lastTime = 0;
         hide();
